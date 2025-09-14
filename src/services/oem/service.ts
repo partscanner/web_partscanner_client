@@ -4,7 +4,7 @@ import { OEMSearchResult } from "./types";
  * Llama al backend OEM para extraer datos estructurados
  */
 async function extractOEM(
-  vehicle: { model: string; subModel?: string; year: string },
+  vehicle: { model: string; subModel?: string; year: string; manufacturer?: string },
   userQuery: string
 ): Promise<OEMSearchResult> {
   const res = await fetch("/api/oem/extract", {
@@ -14,7 +14,8 @@ async function extractOEM(
       model: vehicle.model,
       subModel: vehicle.subModel,
       year: vehicle.year,
-      query: userQuery,
+      manufacturer: vehicle.manufacturer,
+      userQuery: userQuery,
     }),
   });
 
@@ -29,7 +30,7 @@ async function extractOEM(
  * Hace la búsqueda de OEM con reintentos y backoff
  */
 export async function findOEMWithRetry(
-  vehicle: { model: string; subModel?: string; year: string },
+  vehicle: { model: string; subModel?: string; year: string; manufacturer?: string },
   userQuery: string,
   retries = 2
 ): Promise<OEMSearchResult> {
@@ -49,7 +50,6 @@ export async function findOEMWithRetry(
   return {
     partNumber: null,
     cleanSearch: userQuery,
-    translated: userQuery,
-    confidence: "low",
+    confidence: 0,
   };
 }

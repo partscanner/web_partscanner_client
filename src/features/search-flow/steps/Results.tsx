@@ -6,33 +6,61 @@ import {
   Loader2,
   CheckCircle,
   Search as SearchIcon,
+  SortAsc,
+  SortDesc,
 } from 'lucide-react';
 
 import { useSearchContext } from '../context/SearchProvider';
 import { PlatformSearchService } from "../../../services/platform-search/service";
 import { PlatformSearchResult, Platform } from '../../../services/platform-search/types';
 import VehicleHeroCard from '../components/VehicleHeroCard';
-import Popup from "../../../components/Popup"; // 👈 asegúrate del path correcto
+import ResultCard from '../components/ResultCard';
 
-function sortResults(results: PlatformSearchResult[], sortBy: 'price'|'rating'|'delivery'|'platform') {
+/**
+ * Sorts search results by specified criteria with ascending/descending order
+ */
+function sortResults(results: PlatformSearchResult[], sortBy: 'price' | 'rating' | 'delivery' | 'platform', sortOrder: 'asc' | 'desc' = 'asc') {
   return [...results].sort((a, b) => {
+    let comparison = 0;
+    
     switch (sortBy) {
-      case 'price': return a.price - b.price;
-      case 'rating': return b.rating - a.rating;
-      case 'delivery': return a.inStock ? -1 : 1;
-      case 'platform': return a.platform.localeCompare(b.platform);
-      default: return 0;
+      case 'price': 
+        comparison = a.price - b.price;
+        break;
+      case 'rating': 
+        comparison = (a.rating || 0) - (b.rating || 0);
+        break;
+      case 'delivery': 
+        // Prioritize in-stock items, then sort by delivery time
+        if (a.inStock !== b.inStock) {
+          comparison = a.inStock ? -1 : 1;
+        } else {
+          comparison = a.deliveryTime.localeCompare(b.deliveryTime);
+        }
+        break;
+      case 'platform': 
+        comparison = a.platform.localeCompare(b.platform);
+        break;
+      default: 
+        return 0;
     }
+    
+    return sortOrder === 'desc' ? -comparison : comparison;
   });
 }
 
+/**
+ * Search results page with enhanced card layout and sorting functionality
+ * Features equal-height cards, platform identification, and responsive design
+ */
 export default function Results() {
   const { state, dispatch } = useSearchContext();
   const { selectedPlatforms, searchProgress, isLoading, searchResults, partQuery, vehicleInfo, filters, errorMessage } = state;
-
+  
+  const [sortOrder, setSortOrder] = React.useState<'asc' | 'desc'>('asc');
   const platforms: Platform[] = PlatformSearchService.getPlatforms();
 
-  // init selected platforms at mount
+  // Initialize selected platforms on component mount
   React.useEffect(() => {
     if (!state.selectedPlatforms.length) {
       dispatch({
@@ -77,13 +105,13 @@ export default function Results() {
           });
           dispatch({
             type: 'SET_RESULTS',
-            results: sortResults([...state.searchResults, ...results], filters.sortBy)
+            results: sortResults([...state.searchResults, ...results], filters.sortBy, sortOrder)
           });
         },
-        true 
+        true
       );
 
-      dispatch({ type: 'SET_RESULTS', results: sortResults(allResults, filters.sortBy) });
+      dispatch({ type: 'SET_RESULTS', results: sortResults(allResults, filters.sortBy, sortOrder) });
     } catch (e) {
       console.error('Search failed:', e);
     } finally {
@@ -91,7 +119,7 @@ export default function Results() {
     }
   };
 
-  // correr búsqueda al entrar a la pantalla
+  // Execute search when component mounts
   React.useEffect(() => {
     handleSearch();
   }, []);
@@ -139,13 +167,12 @@ export default function Results() {
               return (
                 <div
                   key={pid}
-                  className={`p-4 rounded-lg border-2 transition-all ${
-                    progress.isComplete
-                      ? 'border-green-200 bg-green-50'
-                      : progress.isSearching
+                  className={`p-4 rounded-lg border-2 transition-all ${progress.isComplete
+                    ? 'border-green-200 bg-green-50'
+                    : progress.isSearching
                       ? 'border-blue-200 bg-blue-50'
                       : 'border-gray-200 bg-gray-50'
-                  }`}
+                    }`}
                 >
                   <div className="flex items-center justify-between mb-2">
                     <div className="flex items-center space-x-2 space-x-reverse">
@@ -159,8 +186,8 @@ export default function Results() {
                     {progress.isComplete
                       ? `${progress.resultsCount} תוצאות נמצאו`
                       : progress.isSearching
-                      ? 'מחפש...'
-                      : 'ממתין'}
+                        ? 'מחפש...'
+                        : 'ממתין'}
                   </div>
                 </div>
               );
@@ -177,11 +204,10 @@ export default function Results() {
             <button
               key={platform.id}
               onClick={() => togglePlatform(platform.id)}
-              className={`flex items-center space-x-2 space-x-reverse px-4 py-2 rounded-lg border-2 transition-all ${
-                selectedPlatforms.includes(platform.id)
-                  ? 'border-blue-500 bg-blue-50 text-blue-700'
-                  : 'border-gray-200 text-gray-700 hover:border-gray-300'
-              }`}
+              className={`flex items-center space-x-2 space-x-reverse px-4 py-2 rounded-lg border-2 transition-all ${selectedPlatforms.includes(platform.id)
+                ? 'border-blue-500 bg-blue-50 text-blue-700'
+                : 'border-gray-200 text-gray-700 hover:border-gray-300'
+                }`}
             >
               <span className="text-lg">{platform.logo}</span>
               <span className="font-medium">{platform.name}</span>
@@ -194,29 +220,60 @@ export default function Results() {
           ))}
         </div>
 
-        <div className="flex items-center gap-4">
-          <span className="font-medium text-gray-700">מיון לפי:</span>
-          <select
-            value={filters.sortBy}
-            onChange={(e) => dispatch({ type: 'SET_FILTERS', filters: { sortBy: e.target.value as any } })}
-            className="border border-gray-300 rounded-lg px-3 py-2"
-          >
-            <option value="price">מחיר (נמוך לגבוה)</option>
-            <option value="rating">דירוג (גבוה לנמוך)</option>
-            <option value="delivery">זמינות במלאי</option>
-            <option value="platform">פלטפורמה</option>
-          </select>
+        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
+          <div className="flex items-center gap-3">
+            <span className="font-medium text-gray-700">מיון לפי:</span>
+            <select
+              value={filters.sortBy}
+              onChange={(e) => {
+                dispatch({ type: 'SET_FILTERS', filters: { sortBy: e.target.value as any } });
+                // Re-sort results with new criteria
+                const sortedResults = sortResults(searchResults, e.target.value as any, sortOrder);
+                dispatch({ type: 'SET_RESULTS', results: sortedResults });
+              }}
+              className="border border-gray-300 rounded-lg px-3 py-2 bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            >
+              <option value="price">מחיר</option>
+              <option value="rating">דירוג</option>
+              <option value="delivery">זמינות במלאי</option>
+              <option value="platform">פלטפורמה</option>
+            </select>
 
-          <button
-            onClick={handleRefreshSearch}
-            disabled={isLoading}
-            className="flex items-center gap-1 text-blue-600 hover:text-blue-700 disabled:opacity-50"
-          >
-            <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
-            <span className="text-sm">רענן</span>
-          </button>
+            <button
+              onClick={() => {
+                const newOrder = sortOrder === 'asc' ? 'desc' : 'asc';
+                setSortOrder(newOrder);
+                const sortedResults = sortResults(searchResults, filters.sortBy, newOrder);
+                dispatch({ type: 'SET_RESULTS', results: sortedResults });
+              }}
+              className="flex items-center gap-1 px-3 py-2 border border-gray-300 rounded-lg bg-white hover:bg-gray-50 transition-colors"
+            >
+              {sortOrder === 'asc' ? (
+                <SortAsc className="w-4 h-4 text-gray-600" />
+              ) : (
+                <SortDesc className="w-4 h-4 text-gray-600" />
+              )}
+              <span className="text-sm text-gray-700">
+                {sortOrder === 'asc' ? 'עולה' : 'יורד'}
+              </span>
+            </button>
+          </div>
 
-          <span className="text-gray-600">{searchResults.length} תוצאות נמצאו</span>
+          <div className="flex items-center gap-4">
+            <button
+              onClick={handleRefreshSearch}
+              disabled={isLoading}
+              className="flex items-center gap-1 text-blue-600 hover:text-blue-700 disabled:opacity-50 px-3 py-2 rounded-lg hover:bg-blue-50 transition-colors"
+            >
+              <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
+              <span className="text-sm">רענן</span>
+            </button>
+
+            <div className="flex items-center gap-2 text-gray-600">
+              <span className="font-medium">{searchResults.length}</span>
+              <span>תוצאות נמצאו</span>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -228,18 +285,9 @@ export default function Results() {
           <p className="text-gray-600">זה יכול לקחת כמה שניות</p>
         </div>
       ) : searchResults.length > 0 ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6 items-stretch">
           {searchResults.map((result) => (
-            <div key={result.id} className="bg-white border border-gray-200 rounded-xl p-6 hover:shadow-lg transition-all">
-              <h4 className="text-lg font-semibold text-gray-800 mb-2">{result.name}</h4>
-              <p className="text-gray-600 mb-4">{result.description}</p>
-              <div className="flex items-center justify-between">
-                <span className="text-gray-800 font-medium">{result.price} ₪</span>
-                <button className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors">
-                  הוסף לסל
-                </button>
-              </div>
-            </div>
+            <ResultCard key={result.id} result={result} />
           ))}
         </div>
       ) : (
@@ -253,13 +301,6 @@ export default function Results() {
         </div>
       )}
 
-      {/* Popup de error OEM */}
-      <Popup
-        isOpen={!!errorMessage}
-        title="שגיאת חיפוש"
-        message={errorMessage || ""}
-        onClose={() => dispatch({ type: "CLEAR_ERROR" })}
-      />
     </div>
   );
 }

@@ -20,6 +20,5 @@
 export interface OEMSearchResult {
   partNumber: string | null;   // OEM confirmado o null
   cleanSearch: string;         // término limpio para Amazon/eBay/Temu
-  translated: string;          // traducción al inglés si aplica
-  confidence: "high" | "medium" | "low";
+  confidence: number;          // confidence score 0-100
 }

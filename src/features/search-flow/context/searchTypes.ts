@@ -61,4 +61,5 @@ export interface SearchState {
   installationServices: InstallationService[];
 
   filters: FiltersState;
+  errorMessage: string | null;
 }

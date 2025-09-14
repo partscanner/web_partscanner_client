@@ -4,11 +4,12 @@ import { useSearchContext } from '../context/SearchProvider';
 import { useSearch } from '../hooks/useSearch';
 import { partCategories } from '../constants/categories';
 import { VehicleApiService } from '../../../services/vehicleApiService';
+import Popup from '../../../components/Popup';
 
 export default function PartSelection() {
   const { state, dispatch } = useSearchContext();
   const { searchAll } = useSearch();
-  const { vehicleInfo, selectedCategoryId, partQuery, isLoading } = state;
+  const { vehicleInfo, selectedCategoryId, partQuery, isLoading, errorMessage } = state;
 
   const selectCategory = (categoryId: string) => {
     dispatch({ type: 'SET_SELECTED_CATEGORY', id: categoryId });
@@ -113,11 +114,10 @@ export default function PartSelection() {
               <button
                 key={category.id}
                 onClick={() => selectCategory(category.id)}
-                className={`p-4 rounded-xl border-2 transition-all hover:shadow-md ${
-                  selectedCategoryId === category.id
+                className={`p-4 rounded-xl border-2 transition-all hover:shadow-md ${selectedCategoryId === category.id
                     ? 'border-blue-500 bg-blue-50 text-blue-700'
                     : 'border-gray-200 hover:border-gray-300 text-gray-700'
-                }`}
+                  }`}
               >
                 <div className="text-3xl mb-2">{category.icon}</div>
                 <div className="font-medium">{category.name}</div>
@@ -134,11 +134,10 @@ export default function PartSelection() {
               <button
                 key={category.id}
                 onClick={() => selectCategory(category.id)}
-                className={`p-3 rounded-lg border transition-all text-sm ${
-                  selectedCategoryId === category.id
+                className={`p-3 rounded-lg border transition-all text-sm ${selectedCategoryId === category.id
                     ? 'border-blue-500 bg-blue-50 text-blue-700'
                     : 'border-gray-200 hover:border-gray-300 text-gray-700'
-                }`}
+                  }`}
               >
                 <span className="ml-2">{category.icon}</span>
                 {category.name}
@@ -147,6 +146,15 @@ export default function PartSelection() {
           </div>
         </div>
       </div>
+
+      {/* OEM Error Popup */}
+      <Popup
+        isOpen={!!errorMessage}
+        title="חלק לא נמצא"
+        message={errorMessage || ""}
+        type="error"
+        onClose={() => dispatch({ type: "CLEAR_ERROR" })}
+      />
     </div>
   );
 }
