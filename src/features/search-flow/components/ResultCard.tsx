@@ -30,26 +30,26 @@ export default function ResultCard({ result }: { result: PlatformSearchResult })
     <div className="group bg-white border border-gray-200 rounded-2xl overflow-hidden shadow-sm hover:shadow-xl hover:scale-[1.02] transition-all duration-300 ease-out flex flex-col h-full">
       {/* Product image with clickable link and overlay badges */}
       <div className="relative overflow-hidden flex-shrink-0">
-        <a 
-          href={result.url} 
-          target="_blank" 
+        <a
+          href={result.url}
+          target="_blank"
           rel="noopener noreferrer"
           className="block cursor-pointer"
         >
-          <img 
-            src={result.image} 
-            alt={result.title} 
-            className="w-full h-48 sm:h-52 lg:h-56 object-cover group-hover:scale-105 transition-transform duration-300 ease-out" 
+          <img
+            src={result.image}
+            alt={result.title}
+            className="w-full h-48 sm:h-52 lg:h-56 object-cover group-hover:scale-105 transition-transform duration-300 ease-out"
           />
         </a>
-        
+
         {/* Platform identification badge */}
         <div className="absolute top-3 right-3">
           <span className={`inline-flex items-center px-3 py-1.5 rounded-full text-xs font-bold shadow-lg ${getPlatformBadgeStyle(result.platform)}`}>
             {result.platform}
           </span>
         </div>
-        
+
         {/* Discount indicator */}
         {result.discount && (
           <div className="absolute top-3 left-3">
@@ -58,7 +58,7 @@ export default function ResultCard({ result }: { result: PlatformSearchResult })
             </span>
           </div>
         )}
-        
+
         {/* Stock availability indicator */}
         {result.inStock && (
           <div className="absolute bottom-3 right-3">
@@ -75,7 +75,7 @@ export default function ResultCard({ result }: { result: PlatformSearchResult })
         <h3 className="text-base sm:text-lg font-bold text-gray-900 leading-tight line-clamp-2 group-hover:text-blue-600 transition-colors mb-2">
           {result.title}
         </h3>
-        
+
         {/* Product description with text truncation */}
         <p className="text-sm text-gray-600 line-clamp-2 leading-relaxed mb-3">
           {result.description}
@@ -133,8 +133,8 @@ export default function ResultCard({ result }: { result: PlatformSearchResult })
             <div className="text-right flex-shrink-0 ml-2">
               <span
                 className={`inline-flex items-center px-2 sm:px-3 py-1.5 rounded-full text-xs font-bold ${result.inStock
-                    ? 'bg-emerald-100 text-emerald-800'
-                    : 'bg-amber-100 text-amber-800'
+                  ? 'bg-emerald-100 text-emerald-800'
+                  : 'bg-amber-100 text-amber-800'
                   }`}
               >
                 {result.availability}
