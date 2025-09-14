@@ -1,7 +1,8 @@
-// Servicio principal
+// Servicios de plataformas
 import { AmazonApiService, setAmazonDebugLogger } from '../amazon';
-import { ChatGPTOEMService } from '../oem/service.ts';
-import { setChatGPTDebugLogger } from '../oem/client.ts';
+import { findOEMWithRetry } from '../oem/service';
+
+// Infra de plataformas
 import { getPlatforms } from './platforms';
 import {
   buildEnhancedQuery,
@@ -10,9 +11,11 @@ import {
   platformizeResults,
   getVehicleImage,
 } from './helpers';
-import { Platform, PlatformSearchResult } from './types';
 
-// Logger global
+import type { Platform, PlatformSearchResult } from './types';
+
+
+// Logger global inyectable desde la UI
 let globalAddLog: ((type: any, message: string, platform?: string, data?: any) => void) | null = null;
 
 export const setPlatformDebugLogger = (
@@ -20,7 +23,6 @@ export const setPlatformDebugLogger = (
 ) => {
   globalAddLog = addLog;
   setAmazonDebugLogger(addLog);
-  setChatGPTDebugLogger(addLog);
 };
 
 export class PlatformSearchService {
@@ -30,30 +32,38 @@ export class PlatformSearchService {
     return this.platforms;
   }
 
+  /**
+   * Búsqueda “normal” por plataforma (sin OEM).
+   */
   static async searchInPlatform(
     platformId: string,
     query: string,
     vehicleInfo?: any
   ): Promise<PlatformSearchResult[]> {
+    if (!query?.trim()) return [];
+
     const platform = this.platforms.find((p) => p.id === platformId);
     if (!platform) return [];
 
-    // Amazon usa API real
+    // AMAZON: API real
     if (platformId === 'amazon') {
       const results = await this.searchRealAmazon(query, vehicleInfo);
 
       if (results.length === 0 && vehicleInfo) {
-        console.log('Amazon: No results, trying fallback with vehicle info');
+        globalAddLog?.('api', 'Amazon: No results, trying fallback with vehicle info', 'amazon', {
+          originalQuery: query,
+          vehicleInfo,
+        });
+
         const fallbackQuery = buildFallbackQuery(query, vehicleInfo);
-        // anti rate-limit
-        await new Promise((r) => setTimeout(r, 10_000));
+        await new Promise((r) => setTimeout(r, 3000));
         return await this.searchRealAmazon(fallbackQuery, vehicleInfo);
       }
 
       return results;
     }
 
-    // Mock para otras plataformas (si las agregas)
+    // EBAY / TEMU / otros (mock)
     const enhancedQuery = buildEnhancedQuery(query, vehicleInfo);
     await new Promise((r) => setTimeout(r, platform.searchDelay));
 
@@ -62,13 +72,15 @@ export class PlatformSearchService {
   }
 
   /**
-   * Búsqueda con ayuda OEM (primero intenta sacar OEM y buscar por OEM).
+   * Búsqueda con ayuda OEM.
    */
   static async searchWithOEMEnhancement(
     platformId: string,
     query: string,
     vehicleInfo?: any
   ): Promise<PlatformSearchResult[]> {
+    if (!query?.trim()) return [];
+
     try {
       let searchQuery = query;
       if (vehicleInfo) {
@@ -78,123 +90,100 @@ export class PlatformSearchService {
         if (extra) searchQuery = `${extra} ${query}`;
       }
 
-      if (globalAddLog) {
-        globalAddLog('oem', `מתחיל חיפוש מק"ט OEM עבור: "${searchQuery}"`, 'chatgpt', {
-          originalQuery: query,
-          enhancedQuery: searchQuery,
-          vehicleInfo,
-        });
-      }
+      globalAddLog?.('oem', `מתחיל חיפוש מק\"ט OEM עבור: \"${searchQuery}\"`, 'chatgpt', {
+        originalQuery: query,
+        enhancedQuery: searchQuery,
+        vehicleInfo,
+      });
 
-      const oemResult = await ChatGPTOEMService.findOEMWithRetry(vehicleInfo, query);
+      const oemResult = await findOEMWithRetry(vehicleInfo, query);
 
+      // 2) OEM encontrado
       if (oemResult?.partNumber) {
-        if (globalAddLog) {
-          globalAddLog(
-            'oem',
-            `נמצא מק"ט OEM: ${oemResult.partNumber} (ביטחון: ${oemResult.confidence}%)`,
-            'chatgpt',
-            oemResult
-          );
-        }
-
         let oemResults: PlatformSearchResult[] = [];
-        if (globalAddLog) {
-          globalAddLog('search', `מחפש עם מק"ט OEM ב-${platformId}: "${oemResult.partNumber}"`, platformId, {
-            partNumber: oemResult.partNumber,
-            platform: platformId,
-          });
-        }
 
         if (platformId === 'amazon') {
           oemResults = await this.searchRealAmazon(oemResult.partNumber, vehicleInfo);
         } else {
-          // para otras plataformas mockeadas, podrías adaptar acá
           oemResults = await this.searchInPlatform(platformId, oemResult.partNumber, vehicleInfo);
         }
 
         if (oemResults.length > 0) {
-          if (globalAddLog) {
-            globalAddLog(
-              'result',
-              `נמצאו ${oemResults.length} תוצאות עם מק"ט OEM ב-${platformId}`,
-              platformId,
-              { resultsCount: oemResults.length, partNumber: oemResult.partNumber }
-            );
-          }
-
           return oemResults.map((r) => ({
             ...r,
             additionalInfo: {
               ...(r.additionalInfo ?? {}),
               oemPartNumber: oemResult.partNumber,
               oemConfidence: oemResult.confidence,
-              searchMethod: `ChatGPT + ${platformId}`,
+              searchMethod: `ChatGPT OEM + ${platformId}`,
               originalQuery: searchQuery,
             },
           }));
-        } else {
-          if (globalAddLog) {
-            globalAddLog(
-              'search',
-              `לא נמצאו תוצאות עם מק"ט OEM ב-${platformId}, עובר לחיפוש רגיל`,
-              platformId,
-              { partNumber: oemResult.partNumber }
-            );
-          }
-          await new Promise((r) => setTimeout(r, 15_000));
         }
-      } else {
-        if (globalAddLog) {
-          globalAddLog('oem', 'לא נמצא מק"ט OEM, עובר לחיפוש רגיל', 'chatgpt', { searchQuery });
+
+        await new Promise((r) => setTimeout(r, 3000));
+      }
+
+      // 3) cleanSearch válido
+      if (oemResult?.cleanSearch && oemResult.cleanSearch.trim() !== query) {
+        let cleanResults: PlatformSearchResult[] = [];
+
+        if (platformId === 'amazon') {
+          cleanResults = await this.searchRealAmazon(oemResult.cleanSearch, vehicleInfo);
+        } else {
+          cleanResults = await this.searchInPlatform(platformId, oemResult.cleanSearch, vehicleInfo);
+        }
+
+        if (cleanResults.length > 0) {
+          return cleanResults.map((r) => ({
+            ...r,
+            additionalInfo: {
+              ...(r.additionalInfo ?? {}),
+              oemPartNumber: null,
+              oemConfidence: oemResult.confidence,
+              searchMethod: `ChatGPT cleanSearch + ${platformId}`,
+              originalQuery: searchQuery,
+            },
+          }));
         }
       }
 
-      if (globalAddLog) {
-        globalAddLog('search', `חוזר לחיפוש רגיל ב-${platformId}`, platformId);
-      }
-      return await this.searchInPlatform(platformId, query, vehicleInfo);
+      // ❌ 4) No OEM + no cleanSearch → lanzamos error controlado
+      throw new Error("NO_OEM_FOUND");
+
     } catch (error) {
-      console.error('שגיאה בחיפוש משופר עם OEM:', error);
-      if (globalAddLog) {
-        globalAddLog(
-          'error',
-          `שגיאה בחיפוש OEM: ${error instanceof Error ? error.message : 'שגיאה לא ידועה'}`,
-          platformId,
-          error
-        );
+      if (error instanceof Error && error.message === "NO_OEM_FOUND") {
+        globalAddLog?.('error', 'Upss לא מצאתי את החלק המדויק, נסה להיות יותר ספציפי.', platformId);
+        // Re-lanzamos para que el cliente lo capture y muestre popup
+        throw error;
       }
+
+      console.error('שגיאה בחיפוש משופר עם OEM:', error);
+      globalAddLog?.(
+        'error',
+        `שגיאה בחיפוש OEM: ${error instanceof Error ? error.message : 'שגיאה לא ידועה'}`,
+        platformId,
+        error
+      );
+
       return await this.searchInPlatform(platformId, query, vehicleInfo);
     }
   }
 
-  /**
-   * Amazon (RapidAPI real).
-   */
   private static async searchRealAmazon(
     query: string,
     vehicleInfo?: any
   ): Promise<PlatformSearchResult[]> {
     try {
       const products = await AmazonApiService.searchCarParts(query, vehicleInfo);
-      if (!products?.length) {
-        console.log('Amazon: No real products found, returning empty results');
-        return [];
-      }
+      if (!products?.length) return [];
       return products.map((p) => AmazonApiService.convertToSearchResult(p)).slice(0, 6);
     } catch (err) {
       console.error('Error searching real Amazon:', err);
-      console.log('Amazon: API error, returning empty results');
       return [];
     }
   }
 
-  /**
-   * Búsqueda secuencial (anti rate-limit). Reporta progreso con `onPlatformComplete`.
-   *
-   * ⚠️ BUG corregido: en tu versión anterior se pasaba un `onOEMFound` inexistente
-   * a `searchWithOEMEnhancement`. Eliminado.
-   */
   static async searchAllPlatforms(
     selectedPlatformIds: string[],
     query: string,
@@ -202,15 +191,15 @@ export class PlatformSearchService {
     onPlatformComplete?: (platformId: string, results: PlatformSearchResult[]) => void,
     useOEMEnhancement: boolean = false
   ): Promise<PlatformSearchResult[]> {
+    if (!query?.trim() || !selectedPlatformIds?.length) return [];
+
     const all: PlatformSearchResult[] = [];
 
     for (let i = 0; i < selectedPlatformIds.length; i++) {
       const platformId = selectedPlatformIds[i];
 
       try {
-        if (i > 0) {
-          await new Promise((r) => setTimeout(r, 10_000)); // 10s anti 429
-        }
+        if (i > 0) await new Promise((r) => setTimeout(r, 1000));
 
         const results = useOEMEnhancement
           ? await this.searchWithOEMEnhancement(platformId, query, vehicleInfo)
@@ -219,6 +208,12 @@ export class PlatformSearchService {
         onPlatformComplete?.(platformId, results);
         all.push(...results);
       } catch (error) {
+        // si vino de NO_OEM_FOUND → mandamos error vacío pero marcado
+        if (error instanceof Error && error.message === "NO_OEM_FOUND") {
+          onPlatformComplete?.(platformId, []);
+          throw error; // importante: dejamos que la UI lo maneje
+        }
+
         console.error(`Error searching in platform ${platformId}:`, error);
         onPlatformComplete?.(platformId, []);
       }
@@ -227,9 +222,6 @@ export class PlatformSearchService {
     return all;
   }
 
-  /**
-   * Expuesto para UI
-   */
   static getVehicleImageForDisplay(vehicleInfo: any): string {
     return getVehicleImage(vehicleInfo);
   }

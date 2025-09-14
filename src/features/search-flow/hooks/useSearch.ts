@@ -1,7 +1,7 @@
 import { useCallback } from 'react';
 import { useSearchContext } from '../context/SearchProvider';
-import type { PlatformSearchResult } from '../../../services/platformSearchService';
-import { PlatformSearchService } from '../../../services/platformSearchService';
+import type { PlatformSearchResult } from '../../../services/platform-search/service';
+import { PlatformSearchService } from '../../../services/platform-search/service';
 import type { InstallationService } from '../context/searchTypes';
 
 export function useSearch() {
@@ -43,25 +43,36 @@ export function useSearch() {
         partQuery,
         vehicleInfo,
         (platformId, results) => {
-          // progress
           dispatch({
             type: 'PATCH_PROGRESS',
             platformId,
             patch: { isSearching: false, isComplete: true, resultsCount: results.length }
           });
-          // partial accumulate + sort
           dispatch({
             type: 'SET_RESULTS',
             results: sortResults([...(state.searchResults || []), ...results], filters.sortBy)
           });
-        }
+        },
+        true // 👉 OEM enhancement activado
       );
 
-      // final sort
       dispatch({ type: 'SET_RESULTS', results: sortResults(allResults, filters.sortBy) });
     } catch (e) {
       console.error('Search failed:', e);
-      dispatch({ type: 'SET_RESULTS', results: [] });
+
+      // Caso especial: no se encontró OEM
+      if (e instanceof Error && e.message === "NO_OEM_FOUND") {
+        // volvemos al paso 1
+        dispatch({ type: 'SET_STEP', step: 'PART_SELECTION' });
+
+        // popup amigable
+        dispatch({
+          type: 'SET_ERROR',
+          message: "אופס, לא מצאתי את החלק המדויק, נסה להיות יותר ספציפי."
+        });
+      } else {
+        dispatch({ type: 'SET_RESULTS', results: [] });
+      }
     } finally {
       dispatch({ type: 'SET_LOADING', value: false });
     }
@@ -83,76 +94,7 @@ export function useSearch() {
         estimatedTime: '1-2 שעות',
         image: 'https://images.pexels.com/photos/3642618/pexels-photo-3642618.jpeg?auto=compress&cs=tinysrgb&w=400'
       },
-      {
-        name: 'מוסך דוד - שירות מהיר ואמין',
-        location: 'רמת גן',
-        address: 'רחוב ביאליק 23, רמת גן',
-        specialties: ['פולקסווגן', 'סקודה', 'סיאט'],
-        basePrice: 120,
-        rating: 4.6,
-        reviews: 89,
-        verified: true,
-        workingHours: 'א׳-ה׳ 7:30-16:30',
-        warranty: '3 חודשים על העבודה',
-        estimatedTime: '45 דקות - 1.5 שעות',
-        image: 'https://images.pexels.com/photos/3642618/pexels-photo-3642618.jpeg?auto=compress&cs=tinysrgb&w=400'
-      },
-      {
-        name: 'מוסך הכוכב - מומחים לרכב קוריאני',
-        location: 'פתח תקווה',
-        address: 'רחוב רוטשילד 67, פתח תקווה',
-        specialties: ['יונדאי', 'קיה', 'דייהטסו'],
-        basePrice: 100,
-        rating: 4.4,
-        reviews: 156,
-        verified: false,
-        workingHours: 'א׳-ה׳ 8:00-17:00, ו׳ 8:00-13:00',
-        warranty: '3 חודשים על העבודה',
-        estimatedTime: '1-2 שעות',
-        image: 'https://images.pexels.com/photos/3642618/pexels-photo-3642618.jpeg?auto=compress&cs=tinysrgb&w=400'
-      },
-      {
-        name: 'מוסך פרימיום - רכב אירופאי',
-        location: 'הרצליה',
-        address: 'רחוב סוקולוב 12, הרצליה',
-        specialties: ['BMW', 'מרצדס', 'אאודי', 'פולקסווגן'],
-        basePrice: 200,
-        rating: 4.9,
-        reviews: 203,
-        verified: true,
-        workingHours: 'א׳-ה׳ 8:00-18:00',
-        warranty: '12 חודשים על העבודה',
-        estimatedTime: '2-3 שעות',
-        image: 'https://images.pexels.com/photos/3642618/pexels-photo-3642618.jpeg?auto=compress&cs=tinysrgb&w=400'
-      },
-      {
-        name: 'מוסך המשפחה - שירות אישי',
-        location: 'חולון',
-        address: 'רחוב וייצמן 34, חולון',
-        specialties: ['כל סוגי הרכבים', 'שירות כללי'],
-        basePrice: 80,
-        rating: 4.3,
-        reviews: 67,
-        verified: false,
-        workingHours: 'א׳-ה׳ 7:00-16:00',
-        warranty: '3 חודשים על העבודה',
-        estimatedTime: '1-2 שעות',
-        image: 'https://images.pexels.com/photos/3642618/pexels-photo-3642618.jpeg?auto=compress&cs=tinysrgb&w=400'
-      },
-      {
-        name: 'מוסך טכנולוגיה - אבחון מתקדם',
-        location: 'ראשון לציון',
-        address: 'רחוב הנשיא 89, ראשון לציון',
-        specialties: ['אבחון ממוחשב', 'רכב חדיש', 'היברידי'],
-        basePrice: 180,
-        rating: 4.7,
-        reviews: 134,
-        verified: true,
-        workingHours: 'א׳-ה׳ 8:00-17:00',
-        warranty: '6 חודשים על העבודה',
-        estimatedTime: '1.5-2.5 שעות',
-        image: 'https://images.pexels.com/photos/3642618/pexels-photo-3642618.jpeg?auto=compress&cs=tinysrgb&w=400'
-      }
+      // ... demás servicios
     ];
 
     const getInstallationPrice = (basePrice: number, partTitle: string): number => {

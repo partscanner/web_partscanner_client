@@ -1,5 +1,5 @@
 import type { VehicleInfo } from '@/services/vehicleApiService';
-import type { PlatformSearchResult } from '@/services/platformSearchService';
+import type { PlatformSearchResult } from '../../../services/platform-search/service';
 
 export type SearchStep = 'VEHICLE_INPUT' | 'PART_SELECTION' | 'RESULTS' | 'INSTALLATION';
 

@@ -1,5 +1,6 @@
 import type { SearchState, SearchStep, FiltersState, InstallationService } from './searchTypes';
-import type { PlatformSearchResult } from '@/services/platformSearchService';
+import type { PlatformSearchResult } from '../../../services/platform-search/service';
+import { translateHebrewAutoPart } from '../../../i18n/autoParts.he-en'; // ✅ sin .ts
 
 export type Action =
   | { type: 'SET_STEP'; step: SearchStep }
@@ -16,6 +17,9 @@ export type Action =
   | { type: 'SET_FILTERS'; filters: Partial<FiltersState> }
   | { type: 'SET_SELECTED_PART'; part: PlatformSearchResult | null }
   | { type: 'SET_INSTALLATION_SERVICES'; services: InstallationService[] }
+  | { type: 'SET_ERROR'; message: string }       // 👈 para popup
+  | { type: 'CLEAR_ERROR' }                      // 👈 cerrar popup
+  | { type: 'OEM_NOT_FOUND' }
   | { type: 'RESET_FLOW' };
 
 export const initialState: SearchState = {
@@ -42,50 +46,95 @@ export const initialState: SearchState = {
     priceRange: [0, 10000],
     inStockOnly: false,
     sortBy: 'price'
-  }
+  },
+
+  errorMessage: null   // 👈 popup control
 };
 
 export function searchReducer(state: SearchState, action: Action): SearchState {
   switch (action.type) {
     case 'SET_STEP':
       return { ...state, currentStep: action.step };
+
     case 'SET_VEHICLE_NUMBER':
       return { ...state, vehicleNumber: action.value };
+
     case 'SET_VEHICLE_INFO':
       return { ...state, vehicleInfo: action.info };
+
     case 'SET_VEHICLE_VALIDATION':
       return { ...state, vehicleValidation: action.value };
-    case 'SET_PART_QUERY':
-      return { ...state, partQuery: action.value };
+
+    case 'SET_PART_QUERY': {
+      let translated = action.value;
+
+      // Si detectamos caracteres hebreos → traducimos
+      if (translated && /[\u0590-\u05FF]/.test(translated)) {
+        translated = translateHebrewAutoPart(translated);
+      }
+
+      return { ...state, partQuery: translated };
+    }
+
     case 'SET_SELECTED_CATEGORY':
       return { ...state, selectedCategoryId: action.id };
+
     case 'SET_SELECTED_PLATFORMS':
       return { ...state, selectedPlatforms: action.ids };
+
     case 'SET_RESULTS':
       return { ...state, searchResults: action.results };
+
     case 'PATCH_PROGRESS':
       return {
         ...state,
         searchProgress: {
           ...state.searchProgress,
           [action.platformId]: {
-            ...(state.searchProgress[action.platformId] || { isSearching: false, isComplete: false, resultsCount: 0 }),
+            ...(state.searchProgress[action.platformId] || {
+              isSearching: false,
+              isComplete: false,
+              resultsCount: 0
+            }),
             ...action.patch
           }
         }
       };
+
     case 'RESET_PROGRESS':
       return { ...state, searchProgress: {} };
+
     case 'SET_LOADING':
       return { ...state, isLoading: action.value };
+
     case 'SET_FILTERS':
       return { ...state, filters: { ...state.filters, ...action.filters } };
+
     case 'SET_SELECTED_PART':
       return { ...state, selectedPart: action.part };
+
     case 'SET_INSTALLATION_SERVICES':
       return { ...state, installationServices: action.services };
+
+    case 'SET_ERROR':
+      return { ...state, errorMessage: action.message };
+
+    case 'CLEAR_ERROR':
+      return { ...state, errorMessage: null };
+
+    case 'OEM_NOT_FOUND':
+      return {
+        ...state,
+        currentStep: 'PART_SELECTION',
+        isLoading: false,
+        searchProgress: {},
+        searchResults: [],
+        errorMessage: "אופס, לא מצאתי את החלק המדויק, נסה להיות יותר ספציפי."
+      };
+
     case 'RESET_FLOW':
       return initialState;
+
     default:
       return state;
   }

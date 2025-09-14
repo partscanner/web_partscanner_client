@@ -1,5 +1,3 @@
-// Tipos compartidos del buscador multi-plataforma
-
 export interface PlatformSearchResult {
   id: string;
   title: string;
