@@ -16,7 +16,7 @@ function FlowRouter() {
       {state.currentStep === 'PART_SELECTION' && <PartSelection />}
       {state.currentStep === 'RESULTS' && <Results />}
       {state.currentStep === 'INSTALLATION' && <Installation />}
-      
+
       {/* Error popup for vehicle lookup failures */}
       <Popup
         isOpen={!!state.errorMessage}

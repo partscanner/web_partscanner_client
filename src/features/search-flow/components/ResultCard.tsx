@@ -1,8 +1,6 @@
-import React from 'react';
 import { CheckCircle, MapPin, Shield, Truck, ExternalLink, Star } from 'lucide-react';
 import RatingStars from './RatingStars';
-import type { PlatformSearchResult } from '../../../services/platform-search/service';
-import { useSearchContext } from '../context/SearchProvider';
+import type { PlatformSearchResult } from '../../../services/platform-search/types';
 
 /**
  * Returns platform-specific badge styling for visual identification
@@ -23,8 +21,7 @@ const getPlatformBadgeStyle = (platform: string) => {
  * Product result card component with enhanced layout and platform identification
  * Features equal height cards, aligned buttons, and responsive design
  */
-export default function ResultCard({ result }: { result: PlatformSearchResult }) {
-  const { dispatch } = useSearchContext();
+export default function ResultCard({ result, onButtonClick }: { result: PlatformSearchResult; onButtonClick?: () => void }) {
 
   return (
     <div className="group bg-white border border-gray-200 rounded-2xl overflow-hidden shadow-sm hover:shadow-xl hover:scale-[1.02] transition-all duration-300 ease-out flex flex-col h-full">
@@ -88,7 +85,7 @@ export default function ResultCard({ result }: { result: PlatformSearchResult })
           </span>
           <div className="flex items-center gap-1">
             <RatingStars value={Number(result.rating) || 0} />
-            <span className="text-xs text-gray-500 ml-1">({result.rating})</span>
+            <span className="text-xs text-gray-500 ml-1">({(Number(result.rating) || 0).toFixed(1)})</span>
           </div>
         </div>
 
@@ -153,7 +150,7 @@ export default function ResultCard({ result }: { result: PlatformSearchResult })
             <div className="text-right flex-shrink-0 ml-2">
               <div className="flex items-center gap-1 text-yellow-500">
                 <Star className="w-4 h-4 fill-current" />
-                <span className="text-sm font-medium">{result.rating}</span>
+                <span className="text-sm font-medium">{(Number(result.rating) || 0).toFixed(1)}</span>
               </div>
             </div>
           </div>
@@ -163,23 +160,23 @@ export default function ResultCard({ result }: { result: PlatformSearchResult })
         <div className="grid grid-cols-1 gap-3 mt-auto pt-2">
           <button
             onClick={() => {
-              dispatch({ type: 'SET_SELECTED_PART', part: result });
-              dispatch({ type: 'SET_STEP', step: 'INSTALLATION' });
+              onButtonClick?.();
             }}
             className="w-full bg-gradient-to-r from-emerald-600 to-emerald-700 text-white py-2.5 sm:py-3 rounded-xl font-bold hover:from-emerald-700 hover:to-emerald-800 transition-all duration-200 shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 text-sm sm:text-base"
           >
             חפש מוסכים להתקנה
           </button>
 
-          <a
-            href={result.url}
-            target="_blank"
-            rel="noopener noreferrer"
+          <button
+            onClick={() => {
+              onButtonClick?.();
+              window.open(result.url, '_blank', 'noopener,noreferrer');
+            }}
             className="w-full flex items-center justify-center gap-2 bg-gray-100 text-gray-800 py-2.5 sm:py-3 rounded-xl font-medium hover:bg-gray-200 transition-all duration-200 border border-gray-200 hover:border-gray-300 text-sm sm:text-base"
           >
             <ExternalLink className="w-4 h-4" />
             צפה באתר {result.platform}
-          </a>
+          </button>
         </div>
       </div>
     </div>
