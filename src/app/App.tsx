@@ -1,4 +1,3 @@
-import React from 'react';
 import { Settings, CheckCircle } from 'lucide-react';
 import { SearchProvider, useSearchContext } from '../features/search-flow/context/SearchProvider';
 import { Stepper } from '../ui/Stepper.tsx';
@@ -6,22 +5,28 @@ import VehicleInput from '../features/search-flow/steps/VehicleInput.tsx';
 import PartSelection from '../features/search-flow/steps/PartSelection.tsx';
 import Results from '../features/search-flow/steps/Results.tsx';
 import Installation from '../features/search-flow/steps/Installation.tsx';
+import Popup from '../components/Popup.tsx';
 
 function FlowRouter() {
-  const { state } = useSearchContext();
+  const { state, dispatch } = useSearchContext();
 
-  switch (state.currentStep) {
-    case 'VEHICLE_INPUT':
-      return <VehicleInput />;
-    case 'PART_SELECTION':
-      return <PartSelection />;
-    case 'RESULTS':
-      return <Results />;
-    case 'INSTALLATION':
-      return <Installation />;
-    default:
-      return <VehicleInput />;
-  }
+  return (
+    <>
+      {state.currentStep === 'VEHICLE_INPUT' && <VehicleInput />}
+      {state.currentStep === 'PART_SELECTION' && <PartSelection />}
+      {state.currentStep === 'RESULTS' && <Results />}
+      {state.currentStep === 'INSTALLATION' && <Installation />}
+      
+      {/* Error popup for vehicle lookup failures */}
+      <Popup
+        isOpen={!!state.errorMessage}
+        title="שגיאה בחיפוש רכב"
+        message={state.errorMessage || ''}
+        type="error"
+        onClose={() => dispatch({ type: 'CLEAR_ERROR' })}
+      />
+    </>
+  );
 }
 
 export default function App() {

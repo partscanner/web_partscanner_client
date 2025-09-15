@@ -19,6 +19,7 @@ export type Action =
   | { type: 'SET_INSTALLATION_SERVICES'; services: InstallationService[] }
   | { type: 'SET_ERROR'; message: string }       // 👈 para popup
   | { type: 'CLEAR_ERROR' }                      // 👈 cerrar popup
+  | { type: 'VEHICLE_NOT_FOUND' }                // 👈 vehicle lookup failed
   | { type: 'OEM_NOT_FOUND' }
   | { type: 'RESET_FLOW' };
 
@@ -121,6 +122,14 @@ export function searchReducer(state: SearchState, action: Action): SearchState {
 
     case 'CLEAR_ERROR':
       return { ...state, errorMessage: null };
+
+    case 'VEHICLE_NOT_FOUND':
+      return {
+        ...state,
+        isLoading: false,
+        vehicleInfo: null,
+        errorMessage: "לא נמצא רכב עבור מספר הרישוי שהוזן. אנא בדוק את המספר ונסה שוב."
+      };
 
     case 'OEM_NOT_FOUND':
       return {
