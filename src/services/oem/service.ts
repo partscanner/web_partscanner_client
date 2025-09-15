@@ -7,7 +7,7 @@ async function extractOEM(
   vehicle: { model: string; subModel?: string; year: string; manufacturer?: string },
   userQuery: string
 ): Promise<OEMSearchResult> {
-  const res = await fetch("/api/oem/extract", {
+  const res = await fetch("/api/extract-oem", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
