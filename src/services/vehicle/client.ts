@@ -2,13 +2,13 @@
  * Cliente mínimo para CKAN (data.gov.il).
  *
  * Mejores prácticas aplicadas:
- * - BASE_URL configurable por .env (VITE_DATA_GOV_BASE_URL).
+ * - Uses centralized environment configuration.
  * - No enviar cabeceras CORS desde el cliente (el servidor controla CORS).
  * - Uso de `filters` (JSON) cuando se puede hacer match exacto.
  */
+import { env } from '../../config/env';
 
-const BASE_URL = import.meta.env.VITE_DATA_GOV_BASE_URL?.replace(/\/+$/, '') 
-  || 'https://data.gov.il/api/3/action';
+const BASE_URL = `${env.API_BASE_URL}/3/action`;
 
 export interface DatastoreSearchParams {
   resource_id: string;

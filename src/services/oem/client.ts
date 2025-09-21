@@ -1,10 +1,10 @@
 import { OEMSearchResult } from "./types";
 
 export async function extractOEM(
-  vehicle: { model: string; subModel?: string; year: string; manufacturer?: string },
+  vehicle: { model: string; subModel?: string; year: string; manufacturer?: string, vin?: string, engine?: string },
   userQuery: string
 ): Promise<OEMSearchResult> {
-  const res = await fetch("/api/extract-oem", {
+  const res = await fetch("/api/oem/extract", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
@@ -13,6 +13,8 @@ export async function extractOEM(
       year: vehicle.year,
       manufacturer: vehicle.manufacturer,
       userQuery: userQuery,
+      vin: vehicle.vin,
+      engine: vehicle.engine,
     }),
   });
 

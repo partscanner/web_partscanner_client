@@ -1,25 +1,28 @@
+// Unified marketplace DTO that matches backend contract exactly
 export interface PlatformSearchResult {
-  id: string;
-  title: string;
-  partNumber: string;
-  price: number;
-  platform: string;               // Nombre visible de la plataforma (ej: "Amazon")
-  image: string;
-  additionalImages?: string[];    // תמונות נוספות מחיפוש Google
-  rating: number;
-  availability: string;
-  description: string;
-  supplierName: string;
-  supplierPhone: string;
-  condition: string;
-  warrantyMonths: number;
-  deliveryTime: string;
-  location: string;
-  inStock: boolean;
-  originalPrice?: number;
-  discount?: number;
-  url: string;
-  additionalInfo?: Record<string, unknown>; // ← agregado para info OEM u otros metadatos
+  title: string | null;
+  priceValue: number | null;
+  currency: string | null;
+  image: string | null;
+  link: string | null;
+  source: string; // Provider name (amazon/ebay/temu)
+  priceDisplay: string | null;
+  sellerName: string | null;
+  sellerRating: number | null;
+  condition: string | null;
+  shippingCost: number | null;
+  deliveryEstimate: string | null;
+  isMatch: boolean | null; // AI vetting result
+  confidence: number | null; // Match confidence (0.00-1.00)
+  matchedOEM: string | null; // OEM found in title/description
+  additionalInfo?: {
+    oemPartNumber?: string | null;
+    oemConfidence?: number;
+    searchMethod?: string;
+    originalQuery?: string;
+    oemOptional?: boolean; // Flag indicating fallback search was used
+    [key: string]: any; // Allow other metadata
+  };
 }
 
 export interface Platform {

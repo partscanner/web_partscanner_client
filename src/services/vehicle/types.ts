@@ -30,6 +30,7 @@ export interface GovVehicleRecord {
   degem_manoa?: string;
   shnat_yitzur: number;
   mispar_shilda?: string;
+  misgeret?: string; // VIN field
   nefach_manoa?: string;
   sug_delek_nm?: string;
   tzeva_rechev?: string;

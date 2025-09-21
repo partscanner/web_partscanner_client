@@ -84,7 +84,8 @@ export class PlatformSearchService {
     try {
       let searchQuery = query;
       if (vehicleInfo) {
-        const extra = [vehicleInfo.manufacturer, vehicleInfo.model, vehicleInfo.sub_model]
+        // ✅ Updated to use VehicleDTO structure (removed sub_model since it doesn't exist)
+        const extra = [vehicleInfo.manufacturer, vehicleInfo.model]
           .filter(Boolean)
           .join(' ');
         if (extra) searchQuery = `${extra} ${query}`;
@@ -96,7 +97,23 @@ export class PlatformSearchService {
         vehicleInfo,
       });
 
-      const oemResult = await findOEMWithRetry(vehicleInfo, query);
+      // 🐛 DEBUG: Log vehicleInfo before building OEM request
+      console.log('🔧 [PlatformSearchService] Building OEM request from vehicleInfo:', {
+        model: vehicleInfo?.model || '',
+        year: vehicleInfo?.year || '',
+        manufacturer: vehicleInfo?.manufacturer,
+        vin: vehicleInfo?.vin ? `${vehicleInfo.vin.substring(0, 4)}****` : 'undefined',
+        engine: vehicleInfo?.engine || 'undefined'
+      });
+
+      const oemResult = await findOEMWithRetry({
+        model: vehicleInfo?.model || '',
+        subModel: undefined, // VehicleDTO doesn't have subModel field
+        year: String(vehicleInfo?.year || ''), // Convert number to string
+        manufacturer: vehicleInfo?.manufacturer,
+        vin: vehicleInfo?.vin, // ✅ Fixed: was chassis_number
+        engine: vehicleInfo?.engine // ✅ Fixed: was engine_volume
+      }, query);
 
       // 2) OEM encontrado
       if (oemResult?.partNumber) {
@@ -148,8 +165,35 @@ export class PlatformSearchService {
         }
       }
 
-      // ❌ 4) No OEM + no cleanSearch → lanzamos error controlado
-      throw new Error("NO_OEM_FOUND");
+      // 4) No OEM partNumber → proceed with original query as fallback
+      if (process.env.NODE_ENV !== 'production') {
+        console.log('[Results] Proceeding without OEM; using fallback search with original query:', query);
+      }
+
+      let fallbackResults: PlatformSearchResult[] = [];
+
+      if (platformId === 'amazon') {
+        fallbackResults = await this.searchRealAmazon(query, vehicleInfo);
+      } else {
+        fallbackResults = await this.searchInPlatform(platformId, query, vehicleInfo);
+      }
+
+      if (fallbackResults.length > 0) {
+        return fallbackResults.map((r) => ({
+          ...r,
+          additionalInfo: {
+            ...(r.additionalInfo ?? {}),
+            oemPartNumber: null,
+            oemConfidence: 0,
+            searchMethod: `Fallback search + ${platformId}`,
+            originalQuery: query,
+            oemOptional: true, // Flag to indicate OEM was not found but search proceeded
+          },
+        }));
+      }
+
+      // Only throw error if fallback also returns no results
+      throw new Error("NO_RESULTS_FOUND");
 
     } catch (error) {
       if (error instanceof Error && error.message === "NO_OEM_FOUND") {

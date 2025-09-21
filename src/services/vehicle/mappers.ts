@@ -7,8 +7,8 @@ export function toVehicleInfo(record: GovVehicleRecord, licenseNumberFallback: s
     model: record.kinuy_mishari || 'לא ידוע',
     sub_model: record.degem_manoa,
     year: record.shnat_yitzur || 0,
-    chassis_number: record.mispar_shilda,
-    engine_volume: record.nefach_manoa,
+    chassis_number: record.misgeret, // VIN comes from misgeret field
+    engine_volume: record.degem_manoa, // Engine comes from degem_manoa field
     fuel_type: record.sug_delek_nm,
     color: record.tzeva_rechev,
     test_date: record.mivchan_acharon_dt,

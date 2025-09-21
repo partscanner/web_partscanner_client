@@ -1,0 +1,150 @@
+{
+  "vehicle": {
+    "input": {
+      "title": "מה מספר הרכב שלך?",
+      "subtitle": "הכנס את מספר הרכב כדי לקבל חלקים מותאמים במיוחד עבורו",
+      "governmentNotice": "מחובר למאגר הרכבים הממשלתי של ישראל",
+      "placeholder": "הכנס מספר רכב (למשל: 123-45-678)",
+      "searching": "מחפש פרטי רכב...",
+      "continueButton": "המשך לבחירת חלק",
+      "validNumber": "מספר רכב תקין ✓",
+      "invalidNumber": "מספר רכב לא תקין (צריך להיות 7-8 ספרות)"
+    },
+    "info": {
+      "licenseNumber": "מספר רכב",
+      "manufacturer": "יצרן", 
+      "model": "דגם",
+      "subModel": "תת דגם",
+      "year": "שנת ייצור",
+      "chassisNumber": "מספר שלדה"
+    },
+    "error": {
+      "notFound": "לא נמצא רכב עבור מספר הרישוי שהוזן. אנא בדוק את המספר ונסה שוב.",
+      "server": "שגיאת שרת פנימית. אנא נסה שוב מאוחר יותר.",
+      "validation": "מספר רכב לא תקין. הכנס מספר בן 7-8 ספרות.",
+      "network": "שגיאת רשת. אנא בדוק את החיבור לאינטרנט ונסה שוב."
+    }
+  },
+  "parts": {
+    "selection": {
+      "backButton": "חזור",
+      "title": "איזה חלק אתה מחפש?",
+      "forVehicle": "עבור {{manufacturer}} {{model}} ({{year}})",
+      "searchPlaceholderWithVehicle": "הכנס תיאור החלק (למשל: מראה, בלמים, פילטר) - יחפש עבור {{model}} {{subModel}} {{year}}",
+      "searchPlaceholderGeneral": "או הכנס מק״ט או תיאור החלק (למשל: BR-001, בלמים קדמיים)",
+      "searchButton": "חפש בכל הפלטפורמות",
+      "searchingButton": "מחפש בכל הפלטפורמות...",
+      "popularCategories": "קטגוריות פופולריות",
+      "allCategories": "כל הקטגוריות",
+      "partNotFoundTitle": "חלק לא נמצא"
+    }
+  },
+  "results": {
+    "searchPlatforms": "פלטפורמות חיפוש",
+    "sortBy": "מיון לפי:",
+    "sortOptions": {
+      "price": "מחיר",
+      "rating": "דירוג", 
+      "delivery": "זמינות במלאי",
+      "platform": "פלטפורמה"
+    },
+    "sortOrder": {
+      "asc": "עולה",
+      "desc": "יורד"
+    },
+    "refresh": "רענן",
+    "resultsFound": "תוצאות נמצאו",
+    "resultsCount": "תוצאות",
+    "searchingAllPlatforms": "מחפש בכל הפלטפורמות...",
+    "searchingNote": "זה יכול לקחת כמה שניות",
+    "searchResults": "תוצאות החיפוש",
+    "noResultsTitle": "לא נמצאו תוצאות",
+    "noResultsMessage": "נסה לחפש עם מילות מפתח אחרות או בחר קטגוריה אחרת",
+    "backToSearch": "חזור לחיפוש",
+    "status": {
+      "searching": "מחפש...",
+      "waiting": "ממתין"
+    },
+    "oem": {
+      "optionalNotice": "לא הצלחנו לזהות מק\"ט מדויק לשאילתה זו. מציגים התאמות הטובות ביותר לפי החיפוש.",
+      "tryDifferentQuery": "נסה לחדד את שם החלק לדיוק טוב יותר."
+    },
+    "thankYou": {
+      "title": "תודה רבה!",
+      "message": "תודה שהשתמשת באתר שלנו!"
+    }
+  },
+  "installation": {
+    "title": "בחר מוסך להתקנה",
+    "subtitle": "מוסכים מומלצים להתקנת החלק בקרבתך",
+    "verified": "מאומת",
+    "reviews": "ביקורות",
+    "selectService": "בחר מוסך",
+    "backToResults": "חזור לתוצאות",
+    "newSearch": "חיפוש חדש",
+    "serviceDetails": "פרטי השירות",
+    "estimatedPrice": "מחיר משוער",
+    "contactInfo": "פרטי יצירת קשר",
+    "specialties": "התמחויות",
+    "workingHours": "שעות פתיחה",
+    "warranty": "אחריות",
+    "estimatedTime": "זמן משוער",
+    "distance": "מרחק",
+    "noServices": "אין מוסכים זמינים",
+    "noServicesMessage": "לא נמצאו מוסכים מתאימים באזור. נסה לחפש באזור אחר."
+  },
+  "flow": {
+    "navigation": {
+      "back": "חזור",
+      "next": "הבא",
+      "skip": "דלג",
+      "finish": "סיים"
+    },
+    "steps": {
+      "vehicleInput": "פרטי רכב",
+      "partSelection": "בחירת חלק", 
+      "results": "תוצאות",
+      "installation": "התקנה"
+    },
+    "progress": {
+      "step": "שלב {{current}} מתוך {{total}}",
+      "completed": "הושלם",
+      "current": "נוכחי"
+    }
+  },
+  "common": {
+    "loading": "טוען...",
+    "error": {
+      "title": "אירעה שגיאה",
+      "message": "משהו השתבש. אנא נסה שוב מאוחר יותר.",
+      "retry": "נסה שוב",
+      "goBack": "חזור אחורה",
+      "boundary": {
+        "title": "שגיאה במערכת",
+        "message": "האפליקציה נתקלה בבעיה. אנחנו עובדים על תיקון הבעיה.",
+        "help": "אם הבעיה נמשכת, אנא רענן את הדף או צור קשר עם התמיכה."
+      }
+    },
+    "success": "הצלחה",
+    "actions": {
+      "save": "שמור",
+      "cancel": "בטל",
+      "confirm": "אישור",
+      "close": "סגור"
+    }
+  },
+  "health": {
+    "checking": {
+      "title": "בודק חיבור לשרת",
+      "message": "אנא המתן בזמן שאנחנו מתחברים לשרת..."
+    },
+    "maintenance": {
+      "title": "השירות זמנית לא זמין",
+      "message": "אנחנו עובדים על פתרון הבעיה. אנא נסה שוב בעוד כמה דקות.",
+      "attempts": "ניסיון {{count}} מתוך 3",
+      "retry": "נסה שוב",
+      "retrying": "מנסה שוב...",
+      "help": "אם הבעיה נמשכת, אנא צור קשר עם התמיכה הטכנית."
+    }
+  }
+}

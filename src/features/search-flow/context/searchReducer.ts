@@ -1,6 +1,5 @@
 import type { SearchState, SearchStep, FiltersState, InstallationService } from './searchTypes';
 import type { PlatformSearchResult } from '../../../services/platform-search/service';
-import { translateHebrewAutoPart } from '../../../i18n/autoParts.he-en'; // ✅ sin .ts
 
 export type Action =
   | { type: 'SET_STEP'; step: SearchStep }
@@ -61,21 +60,28 @@ export function searchReducer(state: SearchState, action: Action): SearchState {
       return { ...state, vehicleNumber: action.value };
 
     case 'SET_VEHICLE_INFO':
-      return { ...state, vehicleInfo: action.info };
+      // 🐛 DEBUG: Log what the reducer is receiving and storing
+      console.log('📦 [searchReducer] SET_VEHICLE_INFO - Receiving action.info:', {
+        ...action.info,
+        vin: action.info?.vin ? `${action.info.vin.substring(0, 4)}****` : 'undefined',
+        engine: action.info?.engine || 'undefined'
+      });
+
+      const newState = { ...state, vehicleInfo: action.info };
+
+      console.log('💾 [searchReducer] SET_VEHICLE_INFO - New state vehicleInfo:', {
+        ...newState.vehicleInfo,
+        vin: newState.vehicleInfo?.vin ? `${newState.vehicleInfo.vin.substring(0, 4)}****` : 'undefined',
+        engine: newState.vehicleInfo?.engine || 'undefined'
+      });
+
+      return newState;
 
     case 'SET_VEHICLE_VALIDATION':
       return { ...state, vehicleValidation: action.value };
 
-    case 'SET_PART_QUERY': {
-      let translated = action.value;
-
-      // Si detectamos caracteres hebreos → traducimos
-      if (translated && /[\u0590-\u05FF]/.test(translated)) {
-        translated = translateHebrewAutoPart(translated);
-      }
-
-      return { ...state, partQuery: translated };
-    }
+    case 'SET_PART_QUERY':
+      return { ...state, partQuery: action.value };
 
     case 'SET_SELECTED_CATEGORY':
       return { ...state, selectedCategoryId: action.id };

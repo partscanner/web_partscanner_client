@@ -1,24 +1,7 @@
-// // Tipos compartidos para el servicio OEM
-
-// /** Resultado final que exponemos a la app */
-// export interface OEMSearchResult {
-//   partNumber: string;
-//   description: string;
-//   manufacturer: string;
-//   confidence: number;
-//   additionalInfo?: string;
-// }
-
-// /** Respuesta esperada (flexible) del servidor OEM */
-// export interface OEMServerResponse {
-//   partNumber?: string;
-//   translated?: string;
-//   cleanSearch?: string;
-//   text?: string;       // fallback si el servidor devuelve texto libre
-//   error?: string;
-// }
 export interface OEMSearchResult {
-  partNumber: string | null;   // OEM confirmado o null
-  cleanSearch: string;         // término limpio para Amazon/eBay/Temu
+  partNumber: string | null;
+  cleanSearch: string;
+  translated?: string;         // English translation of the Hebrew query
+  vin?: string;
   confidence: number;          // confidence score 0-100
 }

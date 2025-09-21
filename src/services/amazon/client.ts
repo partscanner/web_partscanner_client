@@ -3,12 +3,10 @@ import { AmazonSearchResponse, AmazonProduct } from './types';
 import { logAmazon } from './logger';
 import { fetchWithBackoff } from '../../utils/backoffFetch';
 import { MemoCache } from '../../utils/memoCache';
+import { env } from '../../config/env';
 
-// 1) Preferimos un proxy dedicado si está definido
-const AMAZON_PROXY_ENV = (import.meta.env.VITE_AMAZON_PROXY_URL || '').replace(/\/+$/, '');
-// 2) Si no, usamos API_BASE_URL y colgamos /api/amazon
-const API_BASE = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '');
-const FRONT_API_BASE = AMAZON_PROXY_ENV || (API_BASE ? `${API_BASE}/api/amazon` : '/api/amazon');
+// Use centralized environment configuration for API base URL
+const FRONT_API_BASE = `${env.API_BASE_URL}/amazon`;
 
 // cache de 2 minutos para búsquedas idénticas
 const searchCache = new MemoCache<AmazonProduct[]>(120_000);
@@ -29,23 +27,47 @@ async function parseJsonSafe<T = any>(res: Response): Promise<T | null> {
 
 export async function amazonSearchProducts(
   query: string,
-  country: string = 'US',
-  page: number = 1
+  options: {
+    page?: number;
+    country?: string;
+    // Vehicle context for vetting
+    make?: string;
+    model?: string;
+    year?: string;
+    engine?: string;
+    vin?: string;
+    oemNumbers?: string[];
+  } = {}
 ): Promise<AmazonProduct[]> {
   try {
-    const cacheKey = `${country}|${page}|${query}`;
+    const { page = 1, country = 'US', make, model, year, engine, vin, oemNumbers } = options;
+    const cacheKey = `${page}|${query}|${country}|${make}|${model}|${year}`;
     const cached = searchCache.get(cacheKey);
     if (cached) return cached;
 
-    const qs = buildQueryParams({
-      query,
+    const params: Record<string, string> = {
+      searchClean: query,
       page: String(page),
       country,
-      sort_by: 'RELEVANCE',
-      product_condition: 'ALL',
-    });
+    };
 
-    const url = `${FRONT_API_BASE}/search?${qs}`;
+    // Add vehicle context for AI vetting if available
+    if (make) params.make = make;
+    if (model) params.model = model;
+    if (year) params.year = year;
+    if (engine) params.engine = engine;
+    if (vin) params.vin = vin;
+
+    const qs = buildQueryParams(params);
+
+    // Add OEM numbers for matching
+    let queryString = qs;
+    if (oemNumbers && oemNumbers.length > 0) {
+      const oemParams = oemNumbers.map(oem => `oemNumbers[]=${encodeURIComponent(oem)}`).join('&');
+      queryString += qs ? `&${oemParams}` : oemParams;
+    }
+
+    const url = `${FRONT_API_BASE}/search?${queryString}`;
     const res = await fetchWithBackoff(
       url,
       {

@@ -1,11 +1,15 @@
+import React, { useCallback } from 'react';
 import { CheckCircle, MapPin, Shield, Truck, ExternalLink, Star } from 'lucide-react';
 import RatingStars from './RatingStars';
 import type { PlatformSearchResult } from '../../../services/platform-search/types';
+import { usePerformanceMonitor } from '../../../hooks/usePerformanceMonitor';
 
 /**
  * Returns platform-specific badge styling for visual identification
  */
-const getPlatformBadgeStyle = (platform: string) => {
+const getPlatformBadgeStyle = (platform: string | null | undefined) => {
+  if (!platform) return 'bg-gray-500 text-white';
+
   const platformLower = platform.toLowerCase();
   if (platformLower.includes('amazon')) {
     return 'bg-orange-500 text-white';
@@ -17,26 +21,53 @@ const getPlatformBadgeStyle = (platform: string) => {
   return 'bg-gray-500 text-white';
 };
 
+interface ResultCardProps {
+  result: PlatformSearchResult;
+  onButtonClick?: () => void;
+}
+
 /**
  * Product result card component with enhanced layout and platform identification
  * Features equal height cards, aligned buttons, and responsive design
+ * Optimized with React.memo for performance
  */
-export default function ResultCard({ result, onButtonClick }: { result: PlatformSearchResult; onButtonClick?: () => void }) {
+function ResultCard({ result, onButtonClick }: ResultCardProps) {
+  // Performance monitoring for this component
+  usePerformanceMonitor({
+    componentName: 'ResultCard',
+    threshold: 8, // Stricter threshold for list items
+    enabled: process.env.NODE_ENV === 'development'
+  })
+
+  // Memoize button click handlers to prevent unnecessary re-renders
+  const handleInstallationClick = useCallback(() => {
+    onButtonClick?.()
+  }, [onButtonClick])
+
+  const handleExternalLinkClick = useCallback(() => {
+    onButtonClick?.()
+    window.open(result.link || result.url, '_blank', 'noopener,noreferrer')
+  }, [onButtonClick, result.link, result.url])
 
   return (
-    <div className="group bg-white border border-gray-200 rounded-2xl overflow-hidden shadow-sm hover:shadow-xl hover:scale-[1.02] transition-all duration-300 ease-out flex flex-col h-full">
+    <article
+      className="group bg-white border border-gray-200 rounded-2xl overflow-hidden shadow-sm hover:shadow-xl hover:scale-[1.02] transition-all duration-300 ease-out flex flex-col h-full"
+      aria-label={`מוצר: ${result.title}`}
+    >
       {/* Product image with clickable link and overlay badges */}
       <div className="relative overflow-hidden flex-shrink-0">
         <a
-          href={result.url}
+          href={result.link || result.url}
           target="_blank"
           rel="noopener noreferrer"
           className="block cursor-pointer"
+          aria-label={`צפה במוצר ${result.title} באתר ${result.source}`}
         >
           <img
             src={result.image}
-            alt={result.title}
+            alt={result.title || 'תמונת מוצר'}
             className="w-full h-48 sm:h-52 lg:h-56 object-cover group-hover:scale-105 transition-transform duration-300 ease-out"
+            loading="lazy"
           />
         </a>
 
@@ -159,26 +190,35 @@ export default function ResultCard({ result, onButtonClick }: { result: Platform
         {/* Action buttons aligned at bottom using mt-auto */}
         <div className="grid grid-cols-1 gap-3 mt-auto pt-2">
           <button
-            onClick={() => {
-              onButtonClick?.();
-            }}
+            onClick={handleInstallationClick}
             className="w-full bg-gradient-to-r from-emerald-600 to-emerald-700 text-white py-2.5 sm:py-3 rounded-xl font-bold hover:from-emerald-700 hover:to-emerald-800 transition-all duration-200 shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 text-sm sm:text-base"
+            aria-label={`חפש מוסכים להתקנת ${result.title}`}
           >
             חפש מוסכים להתקנה
           </button>
 
           <button
-            onClick={() => {
-              onButtonClick?.();
-              window.open(result.url, '_blank', 'noopener,noreferrer');
-            }}
+            onClick={handleExternalLinkClick}
             className="w-full flex items-center justify-center gap-2 bg-gray-100 text-gray-800 py-2.5 sm:py-3 rounded-xl font-medium hover:bg-gray-200 transition-all duration-200 border border-gray-200 hover:border-gray-300 text-sm sm:text-base"
+            aria-label={`צפה במוצר ${result.title} באתר ${result.source}`}
           >
-            <ExternalLink className="w-4 h-4" />
-            צפה באתר {result.platform}
+            <ExternalLink className="w-4 h-4" aria-hidden="true" />
+            צפה באתר {result.source}
           </button>
         </div>
       </div>
-    </div>
+    </article>
   );
 }
+
+// Memoize the component to prevent unnecessary re-renders when props haven't changed
+export default React.memo(ResultCard, (prevProps, nextProps) => {
+  // Custom comparison function for more granular control
+  return (
+    prevProps.result.title === nextProps.result.title &&
+    prevProps.result.priceValue === nextProps.result.priceValue &&
+    prevProps.result.source === nextProps.result.source &&
+    prevProps.result.link === nextProps.result.link &&
+    prevProps.onButtonClick === nextProps.onButtonClick
+  )
+})

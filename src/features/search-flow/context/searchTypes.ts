@@ -1,4 +1,4 @@
-import type { VehicleInfo } from '@/services/vehicleApiService';
+import type { VehicleDTO } from '../../../services/gov/types';
 import type { PlatformSearchResult } from '../../../services/platform-search/service';
 
 export type SearchStep = 'VEHICLE_INPUT' | 'PART_SELECTION' | 'RESULTS' | 'INSTALLATION';
@@ -44,7 +44,7 @@ export interface SearchState {
   currentStep: SearchStep;
 
   vehicleNumber: string;
-  vehicleInfo: VehicleInfo | null;
+  vehicleInfo: VehicleDTO | null;
   vehicleValidation: VehicleValidation | null;
 
   partQuery: string;

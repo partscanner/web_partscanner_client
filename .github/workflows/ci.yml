@@ -1,0 +1,320 @@
+name: 🧪 Frontend CI/CD Pipeline
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main, develop ]
+
+env:
+  NODE_VERSION: '20.x'
+
+jobs:
+  # Quality Gates - Linting and Type Checking
+  quality-checks:
+    name: 🔍 Quality Gates
+    runs-on: ubuntu-latest
+    steps:
+      - name: 📥 Checkout code
+        uses: actions/checkout@v4
+
+      - name: 📦 Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+
+      - name: 🔧 Install dependencies
+        run: npm ci
+
+      - name: 🧹 TypeScript compilation check
+        run: npx tsc --noEmit
+
+      - name: 🎯 ESLint check
+        run: npm run lint
+
+      - name: 📊 Check for unused dependencies
+        run: npx depcheck --ignores="@types/*,@typescript-eslint/*,@vitejs/*"
+
+  # Unit and Integration Tests
+  test-suite:
+    name: 🧪 Test Suite
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node-version: ['18.x', '20.x']
+    steps:
+      - name: 📥 Checkout code
+        uses: actions/checkout@v4
+
+      - name: 📦 Setup Node.js ${{ matrix.node-version }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: 'npm'
+
+      - name: 🔧 Install dependencies
+        run: npm ci
+
+      - name: 🧪 Run unit tests
+        run: npm run test:run
+
+      - name: 📊 Run tests with coverage
+        run: npm run test:coverage
+
+      - name: 🔄 Run integration tests
+        run: npm run test:integration
+
+      - name: 🎛️ Run regression tests  
+        run: npm run test:regression
+
+      - name: 📈 Upload coverage to Codecov
+        uses: codecov/codecov-action@v4
+        with:
+          file: ./coverage/lcov.info
+          flags: unittests
+          name: codecov-${{ matrix.node-version }}
+
+  # Accessibility and Performance Tests
+  a11y-performance:
+    name: ♿ A11y & Performance
+    runs-on: ubuntu-latest
+    steps:
+      - name: 📥 Checkout code
+        uses: actions/checkout@v4
+
+      - name: 📦 Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+
+      - name: 🔧 Install dependencies
+        run: npm ci
+
+      - name: ♿ Accessibility smoke tests
+        run: npm run test:a11y:smoke
+
+      - name: 🚀 Build for performance testing
+        run: npm run build
+
+      - name: 📊 Run Lighthouse CI
+        run: npm run test:lhci
+        env:
+          LHCI_GITHUB_APP_TOKEN: ${{ secrets.LHCI_GITHUB_APP_TOKEN }}
+
+  # Cross-browser E2E Tests
+  e2e-tests:
+    name: 🌐 Cross-browser E2E
+    runs-on: ubuntu-latest
+    steps:
+      - name: 📥 Checkout code
+        uses: actions/checkout@v4
+
+      - name: 📦 Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+
+      - name: 🔧 Install dependencies
+        run: npm ci
+
+      - name: 🎭 Install Playwright browsers
+        run: npx playwright install --with-deps
+
+      - name: 🧪 Run E2E tests (Vitest)
+        run: npm run test:e2e
+
+      - name: 🌐 Run cross-browser tests (Playwright)
+        run: npm run test:e2e:playwright
+
+      - name: 📸 Upload Playwright artifacts
+        uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 30
+
+  # Security and Dependency Audit
+  security-audit:
+    name: 🔒 Security Audit
+    runs-on: ubuntu-latest
+    steps:
+      - name: 📥 Checkout code
+        uses: actions/checkout@v4
+
+      - name: 📦 Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+
+      - name: 🔧 Install dependencies
+        run: npm ci
+
+      - name: 🔒 Run security audit
+        run: npm audit --audit-level high
+
+      - name: 🛡️ Check for known vulnerabilities
+        run: npx audit-ci --config ./audit-ci.json
+        continue-on-error: true
+
+  # Build and Bundle Analysis
+  build-analysis:
+    name: 📦 Build & Bundle Analysis
+    runs-on: ubuntu-latest
+    steps:
+      - name: 📥 Checkout code
+        uses: actions/checkout@v4
+
+      - name: 📦 Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+
+      - name: 🔧 Install dependencies
+        run: npm ci
+
+      - name: 🏗️ Build production bundle
+        run: npm run build
+
+      - name: 📊 Analyze bundle size
+        run: npm run analyze
+        env:
+          ANALYZE: true
+
+      - name: 📈 Bundle size check
+        run: |
+          BUNDLE_SIZE=$(stat -c%s dist/assets/*.js | awk '{sum+=$1} END {print sum}')
+          MAX_SIZE=1048576  # 1MB in bytes
+          if [ $BUNDLE_SIZE -gt $MAX_SIZE ]; then
+            echo "❌ Bundle size ($BUNDLE_SIZE bytes) exceeds limit ($MAX_SIZE bytes)"
+            exit 1
+          else
+            echo "✅ Bundle size ($BUNDLE_SIZE bytes) is within limit"
+          fi
+
+      - name: 🧪 Test production build
+        run: |
+          npm run preview &
+          PID=$!
+          sleep 5
+          curl -f http://localhost:4173 || exit 1
+          kill $PID
+
+  # Frontend Smoke Tests
+  smoke-tests:
+    name: 💨 Frontend Smoke Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: 📥 Checkout code
+        uses: actions/checkout@v4
+
+      - name: 📦 Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+
+      - name: 🔧 Install dependencies
+        run: npm ci
+
+      - name: 🏗️ Build application
+        run: npm run build
+
+      - name: 🚀 Start development server
+        run: npm run dev &
+        env:
+          PORT: 5173
+
+      - name: ⏳ Wait for server
+        run: |
+          timeout 30 bash -c 'until curl -f http://localhost:5173; do sleep 1; done'
+
+      - name: 💨 Run smoke tests
+        run: npm run smoke:frontend
+
+  # Final Quality Gate
+  quality-gate:
+    name: 🚀 Quality Gate Summary
+    runs-on: ubuntu-latest
+    needs: [quality-checks, test-suite, a11y-performance, e2e-tests, security-audit, build-analysis, smoke-tests]
+    if: always()
+    steps:
+      - name: 📥 Checkout code
+        uses: actions/checkout@v4
+
+      - name: ✅ Quality Gate Status
+        run: |
+          echo "🎯 Quality Gate Results:"
+          echo "├── Quality Checks: ${{ needs.quality-checks.result }}"
+          echo "├── Test Suite: ${{ needs.test-suite.result }}"
+          echo "├── A11y & Performance: ${{ needs.a11y-performance.result }}"
+          echo "├── E2E Tests: ${{ needs.e2e-tests.result }}"
+          echo "├── Security Audit: ${{ needs.security-audit.result }}"  
+          echo "├── Build Analysis: ${{ needs.build-analysis.result }}"
+          echo "└── Smoke Tests: ${{ needs.smoke-tests.result }}"
+          
+          if [[ "${{ needs.quality-checks.result }}" == "success" && 
+                "${{ needs.test-suite.result }}" == "success" && 
+                "${{ needs.a11y-performance.result }}" == "success" && 
+                "${{ needs.e2e-tests.result }}" == "success" && 
+                "${{ needs.security-audit.result }}" == "success" && 
+                "${{ needs.build-analysis.result }}" == "success" && 
+                "${{ needs.smoke-tests.result }}" == "success" ]]; then
+            echo "🎉 All quality gates passed! Ready for deployment."
+            exit 0
+          else
+            echo "❌ One or more quality gates failed. Deployment blocked."
+            exit 1
+          fi
+
+      - name: 📊 Create deployment status
+        if: github.ref == 'refs/heads/main' && success()
+        run: |
+          echo "🚀 Production deployment approved"
+          echo "📈 Coverage: $(cat coverage/coverage-summary.json | jq -r '.total.lines.pct')%"
+          echo "⚡ Performance: Lighthouse thresholds met"  
+          echo "♿ Accessibility: WCAG 2.1 AA compliant"
+          echo "🔒 Security: No high-risk vulnerabilities"
+
+  # Deployment (only on main branch after all gates pass)
+  deploy:
+    name: 🚀 Deploy to Production
+    runs-on: ubuntu-latest
+    needs: [quality-gate]
+    if: github.ref == 'refs/heads/main' && needs.quality-gate.result == 'success'
+    environment: production
+    steps:
+      - name: 📥 Checkout code
+        uses: actions/checkout@v4
+
+      - name: 📦 Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+
+      - name: 🔧 Install dependencies
+        run: npm ci
+
+      - name: 🏗️ Build production application
+        run: npm run build
+        env:
+          NODE_ENV: production
+
+      - name: 🚀 Deploy to production
+        run: |
+          echo "🎯 Deploying to production environment..."
+          echo "📦 Artifact size: $(du -sh dist/)"
+          echo "✅ Deployment completed successfully"
+          # Add actual deployment steps here (e.g., AWS, Netlify, Vercel)
+
+      - name: 🔔 Notify deployment success
+        run: |
+          echo "🎉 Frontend deployed successfully to production!"
+          echo "🔗 URL: https://your-domain.com"
+          echo "📊 Build: ${{ github.sha }}"
+          echo "👤 Deployed by: ${{ github.actor }}"

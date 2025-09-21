@@ -1,0 +1,176 @@
+# 📐 Frontend Architecture Rules
+
+**Last updated:** 2025-09-19  
+**Applies to:** Entire frontend project (React + TypeScript + Vite + Tailwind)
+
+---
+
+## 🎯 Core Principles
+
+1. **Separation of Concerns**  
+   - UI components: render only, no business logic.  
+   - Hooks/services: handle data fetching and state orchestration.  
+   - Context: global state only, no side effects.  
+   - Utilities: pure functions with no side effects.  
+
+2. **Manager-First Pattern** (same as backend)  
+   - All orchestration (vehicle lookup, OEM, marketplace search) lives in **services**.  
+   - Components only consume services/hooks, never call APIs directly.  
+
+3. **i18n for All Text**  
+   - **No hardcoded strings** in JSX.  
+   - Use `i18n` keys everywhere (`t("vehicle.input.placeholder")`).  
+   - Keys must be descriptive and grouped by feature.  
+
+4. **Privacy & Security**  
+   - VIN must never be stored in localStorage or logs.  
+   - Never expose API keys or backend URLs in code.  
+
+---
+
+## 🗂️ Directory Responsibilities
+
+src/
+├── app/ # App shell, routing, layout
+├── components/ # Shared UI (buttons, modals, stepper)
+├── features/ # Feature folders (search-flow, user, etc.)
+│ └── search-flow # Main wizard: Vehicle → Part → Results → Installation
+├── hooks/ # Global hooks (useFetch, useDebounce, etc.)
+├── i18n/ # Translation keys + dictionaries
+├── services/ # API + business logic (vehicle, oem, amazon, ebay, temu, search orchestrator)
+├── ui/ # Atomic UI elements (inputs, cards, icons)
+└── utils/ # Pure utility functions
+
+
+---
+
+## 📋 Step Components (Wizard)
+
+Each step lives under `src/features/search-flow/steps/`:
+
+1. **VehicleStep.tsx**  
+   - Responsibility: Input plate → call `vehicleService.findByPlate` → update context.  
+   - UI: simple form + vehicle card.  
+
+2. **PartStep.tsx**  
+   - Responsibility: Select part → call `oemService.extractOEM` → store cleanSearch.  
+   - UI: dropdown/list for categories.  
+
+3. **ResultsStep.tsx**  
+   - Responsibility: Use `platformSearchService.searchAll` → show vetted results.  
+   - UI: product list using `ResultCard`.  
+
+4. **InstallationStep.tsx**  
+   - Responsibility: Show providers (mock now, API later).  
+   - UI: list of installation options.  
+
+⚠️ **Rules**:  
+- No API calls directly in components.  
+- Use `useVehicle`, `useOEM`, `usePlatformSearch` hooks that wrap service calls.  
+- Components must be **≤80 lines**. Split UI chunks into smaller components (e.g., `VehicleCard`, `ResultCard`).  
+
+---
+
+## 🌐 Services Layer
+
+- **vehicle/** → All logic to call GOV API and map vehicle DTOs.  
+- **oem/** → All logic to call backend `/api/oem/extract`.  
+- **amazon/**, **ebay/**, **temu/** → Marketplace calls.  
+- **platform-search/** → Orchestrates multiple marketplaces and merges results.  
+
+⚠️ **Rules**:  
+- Services never import React.  
+- Services return **typed DTOs** (never raw fetch JSON).  
+- Retry/backoff handled in `utils/backoffFetch`.  
+
+---
+
+## 🗄️ State Management
+
+- `SearchContext` holds:  
+  - currentStep  
+  - vehicleInfo  
+  - selectedPart  
+  - searchResults  
+
+⚠️ **Rules**:  
+- Reducers must be pure (no side effects like auto-translation).  
+- Only context can mutate global state.  
+- Persist state (optional) via LocalStorage adapter, not inside reducer.  
+
+---
+
+## 🧩 UI + Components
+
+- **Shared components** live in `/components` or `/ui`.  
+- Must be stateless and reusable.  
+- Examples: `Popup`, `Stepper`, `RatingStars`.  
+
+⚠️ **Rules**:  
+- No fetch/async logic inside UI components.  
+- Props must be typed with interfaces.  
+- No i18n keys hardcoded here (all text props come already translated).  
+
+---
+
+## 🌍 i18n Rules
+
+- All user-facing text comes from i18n.  
+- Keys must follow format:  
+vehicle.input.placeholder
+part.selection.title
+results.noItemsFound
+installation.chooseProvider
+
+- Dictionaries live in `/i18n/`.  
+
+---
+
+## ✅ Coding Standards
+
+- **TypeScript strict mode**: enabled, no `any`.  
+- **Functions**: ≤40 lines, pure when possible.  
+- **Components**: ≤80 lines, split if larger.  
+- **Error boundaries**: required for critical steps (Results).  
+- **Naming**:  
+- Hooks → `useSomething`  
+- Services → `SomethingService`  
+- DTOs → `SomethingDTO`  
+
+---
+
+## 🧹 Cleanup Rules
+
+- Delete unused files: `routes/oem.js`, `utils/oemParser.js`, mocks in ebay/temu.  
+- Move API logic from components to services/hooks.  
+- Remove DebugPanel + logger in production builds.  
+- Replace hardcoded OpenAI key with `.env`.  
+
+---
+
+## 📊 Testing Rules
+
+- Unit tests: for services + utils.  
+- Integration tests: for hooks + reducers.  
+- E2E tests: for all steps + smoke of backend endpoints.  
+- Deterministic fixtures: no external API calls during tests.  
+
+---
+
+## 📝 Summary
+
+- Components = render only.  
+- Hooks = orchestrate async calls.  
+- Services = pure API + DTOs.  
+- Context = global state, no side effects.  
+- Utils = pure functions.  
+- i18n = **all text**.  
+- Privacy = **never log or store VIN raw**.  
+
+---
+
+**📊 COVERAGE:** 100% of files and layers must follow these rules.  
+**🔗 BACKEND ALIGNMENT:** All API endpoints must match backend contracts (`frontend-integration.md`).  
+**🎯 NEXT ACTIONS:** Use this file as reference for every refactor. Cursor must keep it updated.
+
+

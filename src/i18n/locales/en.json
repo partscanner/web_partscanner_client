@@ -1,0 +1,150 @@
+{
+  "vehicle": {
+    "input": {
+      "title": "What's your vehicle number?",
+      "subtitle": "Enter your vehicle number to get parts specifically tailored for it",
+      "governmentNotice": "Connected to Israel's government vehicle registry",
+      "placeholder": "Enter vehicle number (e.g.: 123-45-678)",
+      "searching": "Searching vehicle details...",
+      "continueButton": "Continue to part selection",
+      "validNumber": "Valid vehicle number ✓",
+      "invalidNumber": "Invalid vehicle number (should be 7-8 digits)"
+    },
+    "info": {
+      "licenseNumber": "License Number",
+      "manufacturer": "Manufacturer",
+      "model": "Model",
+      "subModel": "Sub Model",
+      "year": "Year",
+      "chassisNumber": "Chassis Number"
+    },
+    "error": {
+      "notFound": "Vehicle not found for the entered license number. Please check the number and try again.",
+      "server": "Internal server error. Please try again later.",
+      "validation": "Invalid vehicle number. Enter a 7-8 digit number.",
+      "network": "Network error. Please check your internet connection and try again."
+    }
+  },
+  "parts": {
+    "selection": {
+      "backButton": "Back",
+      "title": "Which part are you looking for?",
+      "forVehicle": "For {{manufacturer}} {{model}} ({{year}})",
+      "searchPlaceholderWithVehicle": "Enter part description (e.g.: mirror, brakes, filter) - will search for {{model}} {{subModel}} {{year}}",
+      "searchPlaceholderGeneral": "Or enter part number or description (e.g.: BR-001, front brakes)",
+      "searchButton": "Search all platforms",
+      "searchingButton": "Searching all platforms...",
+      "popularCategories": "Popular Categories",
+      "allCategories": "All Categories", 
+      "partNotFoundTitle": "Part Not Found"
+    }
+  },
+  "results": {
+    "searchPlatforms": "Search Platforms",
+    "sortBy": "Sort by:",
+    "sortOptions": {
+      "price": "Price",
+      "rating": "Rating",
+      "delivery": "Stock Availability", 
+      "platform": "Platform"
+    },
+    "sortOrder": {
+      "asc": "Ascending",
+      "desc": "Descending"
+    },
+    "refresh": "Refresh",
+    "resultsFound": "results found",
+    "resultsCount": "results",
+    "searchingAllPlatforms": "Searching all platforms...",
+    "searchingNote": "This may take a few seconds",
+    "searchResults": "Search Results",
+    "noResultsTitle": "No Results Found",
+    "noResultsMessage": "Try searching with different keywords or select another category",
+    "backToSearch": "Back to Search",
+    "status": {
+      "searching": "Searching...",
+      "waiting": "Waiting"
+    },
+    "oem": {
+      "optionalNotice": "We couldn't verify an exact OEM for this query. Showing best matches by search.",
+      "tryDifferentQuery": "Try refining the part name for better accuracy."
+    },
+    "thankYou": {
+      "title": "Thank You!",
+      "message": "Thank you for using our website!"
+    }
+  },
+  "installation": {
+    "title": "Select Installation Service",
+    "subtitle": "Recommended services for installing your part nearby",
+    "verified": "Verified",
+    "reviews": "reviews",
+    "selectService": "Select Service",
+    "backToResults": "Back to Results",
+    "newSearch": "New Search",
+    "serviceDetails": "Service Details",
+    "estimatedPrice": "Estimated Price",
+    "contactInfo": "Contact Information",
+    "specialties": "Specialties",
+    "workingHours": "Working Hours",
+    "warranty": "Warranty",
+    "estimatedTime": "Estimated Time",
+    "distance": "Distance",
+    "noServices": "No Services Available",
+    "noServicesMessage": "No suitable services found in the area. Try searching in another location."
+  },
+  "flow": {
+    "navigation": {
+      "back": "Back",
+      "next": "Next", 
+      "skip": "Skip",
+      "finish": "Finish"
+    },
+    "steps": {
+      "vehicleInput": "Vehicle Details",
+      "partSelection": "Part Selection",
+      "results": "Results", 
+      "installation": "Installation"
+    },
+    "progress": {
+      "step": "Step {{current}} of {{total}}",
+      "completed": "Completed",
+      "current": "Current"
+    }
+  },
+  "common": {
+    "loading": "Loading...",
+    "error": {
+      "title": "An Error Occurred",
+      "message": "Something went wrong. Please try again later.",
+      "retry": "Try Again",
+      "goBack": "Go Back",
+      "boundary": {
+        "title": "System Error",
+        "message": "The application encountered a problem. We're working on fixing this issue.",
+        "help": "If the problem persists, please refresh the page or contact support."
+      }
+    },
+    "success": "Success",
+    "actions": {
+      "save": "Save",
+      "cancel": "Cancel", 
+      "confirm": "Confirm",
+      "close": "Close"
+    }
+  },
+  "health": {
+    "checking": {
+      "title": "Checking Server Connection",
+      "message": "Please wait while we connect to the server..."
+    },
+    "maintenance": {
+      "title": "Service Temporarily Unavailable",
+      "message": "We're working to resolve the issue. Please try again in a few minutes.",
+      "attempts": "Attempt {{count}} of 3",
+      "retry": "Try Again",
+      "retrying": "Trying Again...",
+      "help": "If the problem persists, please contact technical support."
+    }
+  }
+}
