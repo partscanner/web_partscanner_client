@@ -7,20 +7,20 @@
  */
 
 import { useTranslation } from 'react-i18next';
-import { Car, Calendar, Palette } from 'lucide-react';
+import { Car, Calendar, Palette, Factory } from 'lucide-react';
 import { VehicleDTO } from '../../../services/gov/types';
 import PlateTag from './PlateTag';
 
 interface VehicleSummaryCardProps {
-  /** Vehicle data from GOV API (VehicleDTO) - NEVER destructure vin/engine */
-  vehicle: VehicleDTO;
+    /** Vehicle data from GOV API (VehicleDTO) - NEVER destructure vin/engine */
+    vehicle: VehicleDTO;
 }
 
 export default function VehicleSummaryCard({ vehicle }: VehicleSummaryCardProps) {
-  const { t } = useTranslation();
+    const { t } = useTranslation();
 
-  // PRIVACY: Only extract safe fields, never vin/engine
-  const { licenseNumber, manufacturer, model, year, color } = vehicle;
+    // PRIVACY: Only extract safe fields, never vin/engine
+    const { licenseNumber, manufacturer, model, year, color } = vehicle;
 
   return (
     <div 
@@ -28,66 +28,51 @@ export default function VehicleSummaryCard({ vehicle }: VehicleSummaryCardProps)
       role="region"
       aria-labelledby="vehicle-summary-heading"
     >
-      {/* Header with title and plate tag */}
-      <div className="flex items-center justify-between mb-4">
-        <h2 
-          id="vehicle-summary-heading"
-          className="text-lg font-bold text-gray-900 dark:text-white flex items-center gap-2"
-        >
-          <Car className="w-5 h-5 text-blue-600" aria-hidden="true" />
-          {t('vehicle.summary.title')}
-        </h2>
-        
-        {/* License plate - prominent display */}
-        <PlateTag value={licenseNumber} size="lg" />
-      </div>
+      {/* Header */}
+      <h2 
+        id="vehicle-summary-heading"
+        className="text-lg font-bold text-gray-900 dark:text-white flex items-center gap-2 mb-4"
+      >
+        <Car className="w-5 h-5 text-blue-600" aria-hidden="true" />
+        {t('vehicle.summary.title')}
+      </h2>
+      
+      {/* Single-row vehicle details with horizontal chips */}
+      <ul
+        className="flex items-stretch gap-3 overflow-x-auto md:overflow-visible flex-nowrap md:flex-nowrap whitespace-nowrap"
+        dir="auto"
+      >
+        {/* License plate - first item */}
+        <li className="shrink-0">
+          <PlateTag value={licenseNumber} size="md" />
+        </li>
 
-      {/* Vehicle details grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {/* Manufacturer */}
-        <div className="bg-blue-50 dark:bg-blue-900/20 rounded-lg p-3">
-          <div className="text-xs font-medium text-blue-700 dark:text-blue-300 mb-1">
-            {t('vehicle.summary.manufacturer')}
-          </div>
-          <div className="font-bold text-blue-900 dark:text-blue-100 truncate">
-            {manufacturer}
-          </div>
-        </div>
+        <li className="inline-flex items-center min-w-0 rounded-xl border px-3 py-2 shadow-sm bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800">
+          <Factory className="shrink-0 w-4 h-4 text-blue-600 dark:text-blue-400 me-2" aria-hidden="true" />
+          <span className="truncate text-sm font-medium text-blue-900 dark:text-blue-100">{manufacturer}</span>
+        </li>
 
         {/* Model */}
-        <div className="bg-green-50 dark:bg-green-900/20 rounded-lg p-3">
-          <div className="text-xs font-medium text-green-700 dark:text-green-300 mb-1">
-            {t('vehicle.summary.model')}
-          </div>
-          <div className="font-bold text-green-900 dark:text-green-100 truncate">
-            {model}
-          </div>
-        </div>
+        <li className="inline-flex items-center min-w-0 rounded-xl border px-3 py-2 shadow-sm bg-green-50 dark:bg-green-900/20 border-green-200 dark:border-green-800">
+          <Car className="shrink-0 w-4 h-4 text-green-600 dark:text-green-400 me-2" aria-hidden="true" />
+          <span className="truncate text-sm font-medium text-green-900 dark:text-green-100">{model}</span>
+        </li>
 
         {/* Year */}
-        <div className="bg-purple-50 dark:bg-purple-900/20 rounded-lg p-3">
-          <div className="text-xs font-medium text-purple-700 dark:text-purple-300 mb-1 flex items-center gap-1">
-            <Calendar className="w-3 h-3" aria-hidden="true" />
-            {t('vehicle.summary.year')}
-          </div>
-          <div className="font-bold text-purple-900 dark:text-purple-100">
-            {year}
-          </div>
-        </div>
+        <li className="inline-flex items-center min-w-0 rounded-xl border px-3 py-2 shadow-sm bg-purple-50 dark:bg-purple-900/20 border-purple-200 dark:border-purple-800">
+          <Calendar className="shrink-0 w-4 h-4 text-purple-600 dark:text-purple-400 me-2" aria-hidden="true" />
+          <span className="truncate text-sm font-medium text-purple-900 dark:text-purple-100">{year}</span>
+        </li>
 
         {/* Color (if available) */}
         {color && (
-          <div className="bg-orange-50 dark:bg-orange-900/20 rounded-lg p-3">
-            <div className="text-xs font-medium text-orange-700 dark:text-orange-300 mb-1 flex items-center gap-1">
-              <Palette className="w-3 h-3" aria-hidden="true" />
-              {t('vehicle.summary.color')}
-            </div>
-            <div className="font-bold text-orange-900 dark:text-orange-100 truncate capitalize">
-              {color}
-            </div>
-          </div>
+          <li className="inline-flex items-center min-w-0 rounded-xl border px-3 py-2 shadow-sm bg-orange-50 dark:bg-orange-900/20 border-orange-200 dark:border-orange-800">
+            <Palette className="shrink-0 w-4 h-4 text-orange-600 dark:text-orange-400 me-2" aria-hidden="true" />
+            <span className="truncate text-sm font-medium text-orange-900 dark:text-orange-100 capitalize">{color}</span>
+          </li>
         )}
-      </div>
+      </ul>
     </div>
   );
 }
