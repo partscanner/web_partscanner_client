@@ -1,57 +1,109 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Search as SearchIcon } from 'lucide-react';
-import { useInstallation } from '../hooks/useInstallation';
-import InstallationHeader from '../components/InstallationHeader';
-import InstallationCard from '../components/InstallationCard';
-import LoadingState from '../components/LoadingState';
-import EmptyState from '../components/EmptyState';
+import { ArrowRight, RefreshCw } from 'lucide-react';
+import { useSearchContext } from '../context/SearchProvider';
+import { mockMechanics, type MockMechanic } from '../installation/mock/mechanics';
+import MechanicGrid from '../installation/MechanicGrid';
 import Popup from '../../../components/Popup';
 
 export default function Installation() {
   const { t } = useTranslation();
-  const { services, isLoading, selectedPart, showThankYouPopup, selectService, goBack, newSearch, closeThankYou } = useInstallation();
+  const { state, dispatch } = useSearchContext();
+  const [showThankYouPopup, setShowThankYouPopup] = useState(false);
+  const [selectedMechanic, setSelectedMechanic] = useState<MockMechanic | null>(null);
 
-  const renderContent = () => {
-    if (isLoading) return <LoadingState />;
-    if (services.length === 0) {
-      return (
-        <EmptyState
-          icon={SearchIcon}
-          title={t('installation.noServices')}
-          message={t('installation.noServicesMessage')}
-          actionLabel={t('installation.backToResults')}
-          onAction={goBack}
-        />
-      );
-    }
-    return (
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {services.map((service) => (
-          <InstallationCard key={service.id} service={service} onSelect={selectService} />
-        ))}
-      </div>
-    );
+  const handleContact = (mechanic: MockMechanic) => {
+    setSelectedMechanic(mechanic);
+    setShowThankYouPopup(true);
+  };
+
+  const handleFinish = () => {
+    // Navigate to Step 1 and close popup
+    setShowThankYouPopup(false);
+    setSelectedMechanic(null);
+    dispatch({ type: 'RESET_FLOW' });
+  };
+
+  const handleClose = () => {
+    // Just close popup, stay on current page
+    setShowThankYouPopup(false);
+    setSelectedMechanic(null);
+  };
+
+  const goBack = () => {
+    dispatch({ type: 'SET_STEP', step: 'RESULTS' });
+  };
+
+  const newSearch = () => {
+    dispatch({ type: 'RESET_FLOW' });
   };
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 to-orange-50" dir="rtl">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <InstallationHeader 
-          selectedPart={selectedPart} 
-          onGoBack={goBack} 
-          onNewSearch={newSearch} 
-        />
-        {renderContent()}
+        {/* Header */}
+        <div className="flex items-center justify-between mb-8">
+          <div>
+            <h1 className="text-3xl font-bold text-gray-900 mb-2">
+              {t('installation.title')}
+            </h1>
+            <p className="text-gray-600">
+              {t('installation.subtitle')}
+            </p>
+          </div>
+          
+          <div className="flex gap-4">
+            <button
+              onClick={goBack}
+              className="flex items-center gap-2 px-4 py-2 text-gray-600 hover:text-gray-800 transition-colors"
+            >
+              <ArrowRight className="w-5 h-5 rotate-180" />
+              {t('installation.backToResults')}
+            </button>
+            
+            <button
+              onClick={newSearch}
+              className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+            >
+              <RefreshCw className="w-5 h-5" />
+              {t('installation.newSearch')}
+            </button>
+          </div>
+        </div>
 
-        {/* Thank-you popup - shown after contact button click */}
-        <Popup
-          isOpen={showThankYouPopup}
-          title={t('installation.contact.thankYouTitle')}
-          message={t('installation.contact.thankYouBody')}
-          type="success"
-          onClose={closeThankYou}
-        />
+        {/* Mechanics Grid */}
+        <MechanicGrid mechanics={mockMechanics} onContact={handleContact} />
+
+        {/* Persistent Thank You Popup */}
+        {showThankYouPopup && (
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+            <div className="bg-white dark:bg-neutral-800 rounded-2xl shadow-xl max-w-md w-full p-6">
+              <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-4">
+                {t('installation.thankyou.title')}
+              </h2>
+              
+              <p className="text-gray-600 dark:text-gray-300 mb-6">
+                {t('installation.thankyou.message')}
+              </p>
+              
+              <div className="flex gap-3">
+                <button
+                  onClick={handleFinish}
+                  className="flex-1 bg-green-600 hover:bg-green-700 text-white font-medium py-3 px-4 rounded-xl transition-colors"
+                >
+                  {t('installation.thankyou.finish')}
+                </button>
+                
+                <button
+                  onClick={handleClose}
+                  className="flex-1 bg-gray-200 hover:bg-gray-300 text-gray-800 font-medium py-3 px-4 rounded-xl transition-colors"
+                >
+                  {t('installation.thankyou.close')}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

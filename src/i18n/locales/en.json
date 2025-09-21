@@ -100,6 +100,15 @@
     "verified": "Verified",
     "reviews": "reviews",
     "selectService": "Select Service",
+    "whatsapp": "Contact via WhatsApp",
+    "inCity": "in {{city}}",
+    "services": "Services",
+    "thankyou": {
+      "title": "Thank you for contacting us!",
+      "message": "We've forwarded your details to the installer. Returning to home screen.",
+      "finish": "Finish",
+      "close": "Close"
+    },
     "contact": {
       "thankYouTitle": "Thank You!",
       "thankYouBody": "A service representative will contact you soon to schedule the installation appointment."
@@ -113,7 +122,7 @@
     "workingHours": "Working Hours",
     "warranty": "Warranty",
     "estimatedTime": "Estimated Time",
-    "distance": "Distance",
+    "distance": "{{km}} km",
     "noServices": "No Services Available",
     "noServicesMessage": "No suitable services found in the area. Try searching in another location."
   },

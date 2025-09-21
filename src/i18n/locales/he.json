@@ -100,6 +100,15 @@
     "verified": "מאומת",
     "reviews": "ביקורות",
     "selectService": "בחר מוסך",
+    "whatsapp": "צור קשר ב-WhatsApp",
+    "inCity": "ב{{city}}",
+    "services": "שירותים",
+    "thankyou": {
+      "title": "תודה על פנייתך!",
+      "message": "העברנו את פרטיך למתקין. נחזור למסך הראשי.",
+      "finish": "סיום",
+      "close": "סגור"
+    },
     "contact": {
       "thankYouTitle": "תודה רבה!",
       "thankYouBody": "נציג המוסך יצור עמכם קשר בקרוב להזמנת התור להתקנה."
@@ -113,7 +122,7 @@
     "workingHours": "שעות פתיחה",
     "warranty": "אחריות",
     "estimatedTime": "זמן משוער",
-    "distance": "מרחק",
+    "distance": "{{km}} ק\"מ",
     "noServices": "אין מוסכים זמינים",
     "noServicesMessage": "לא נמצאו מוסכים מתאימים באזור. נסה לחפש באזור אחר."
   },
