@@ -6,10 +6,10 @@ import ResultCard from './ResultCard';
 
 interface ResultListProps {
     results: PlatformSearchResult[];
-    onButtonClick: () => void;
+    onInstallationClick: () => void;
 }
 
-export default function ResultList({ results, onButtonClick }: ResultListProps) {
+export default function ResultList({ results, onInstallationClick }: ResultListProps) {
     const { t } = useTranslation();
 
     if (results.length === 0) return null;
@@ -35,7 +35,7 @@ export default function ResultList({ results, onButtonClick }: ResultListProps) 
                     <ResultCard
                         key={`${result.source}-${index}`}
                         result={result}
-                        onButtonClick={onButtonClick}
+                        onInstallationClick={onInstallationClick}
                     />
                 ))}
             </div>

@@ -40,7 +40,6 @@ export function useResults() {
     const { state, dispatch } = useSearchContext();
     const { searchAllPlatforms, getPlatforms } = usePlatformSearch();
     const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
-    const [showThankYouPopup, setShowThankYouPopup] = useState(false);
 
     const platforms = getPlatforms();
 
@@ -136,19 +135,13 @@ export function useResults() {
         }
     }, [state.partQuery, handleSearch]);
 
-    const handleThankYou = useCallback(() => {
-        setShowThankYouPopup(true);
-    }, []);
-
-    const closeThankYou = useCallback(() => {
-        setShowThankYouPopup(false);
-        resetSearch();
-    }, [resetSearch]);
+    const goToInstallation = useCallback(() => {
+        dispatch({ type: 'SET_STEP', step: 'INSTALLATION' });
+    }, [dispatch]);
 
     return {
         platforms,
         sortOrder,
-        showThankYouPopup,
         isOemOptional,
         handleSearch,
         handleSortChange,
@@ -157,7 +150,6 @@ export function useResults() {
         goBack,
         resetSearch,
         handleRefreshSearch,
-        handleThankYou,
-        closeThankYou
+        goToInstallation
     };
 }

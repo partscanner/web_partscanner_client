@@ -6,10 +6,11 @@ import InstallationHeader from '../components/InstallationHeader';
 import InstallationCard from '../components/InstallationCard';
 import LoadingState from '../components/LoadingState';
 import EmptyState from '../components/EmptyState';
+import Popup from '../../../components/Popup';
 
 export default function Installation() {
   const { t } = useTranslation();
-  const { services, isLoading, selectedPart, selectService, goBack, newSearch } = useInstallation();
+  const { services, isLoading, selectedPart, showThankYouPopup, selectService, goBack, newSearch, closeThankYou } = useInstallation();
 
   const renderContent = () => {
     if (isLoading) return <LoadingState />;
@@ -42,6 +43,15 @@ export default function Installation() {
           onNewSearch={newSearch} 
         />
         {renderContent()}
+
+        {/* Thank-you popup - shown after contact button click */}
+        <Popup
+          isOpen={showThankYouPopup}
+          title={t('installation.contact.thankYouTitle')}
+          message={t('installation.contact.thankYouBody')}
+          type="success"
+          onClose={closeThankYou}
+        />
       </div>
     </div>
   );

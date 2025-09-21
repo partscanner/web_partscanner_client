@@ -1,5 +1,6 @@
 import React, { useCallback } from 'react';
 import { CheckCircle, MapPin, Shield, Truck, ExternalLink, Star } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import RatingStars from './RatingStars';
 import type { PlatformSearchResult } from '../../../services/platform-search/types';
 import { usePerformanceMonitor } from '../../../hooks/usePerformanceMonitor';
@@ -23,7 +24,7 @@ const getPlatformBadgeStyle = (platform: string | null | undefined) => {
 
 interface ResultCardProps {
   result: PlatformSearchResult;
-  onButtonClick?: () => void;
+  onInstallationClick?: () => void;
 }
 
 /**
@@ -31,7 +32,9 @@ interface ResultCardProps {
  * Features equal height cards, aligned buttons, and responsive design
  * Optimized with React.memo for performance
  */
-function ResultCard({ result, onButtonClick }: ResultCardProps) {
+function ResultCard({ result, onInstallationClick }: ResultCardProps) {
+  const { t } = useTranslation();
+  
   // Performance monitoring for this component
   usePerformanceMonitor({
     componentName: 'ResultCard',
@@ -41,13 +44,15 @@ function ResultCard({ result, onButtonClick }: ResultCardProps) {
 
   // Memoize button click handlers to prevent unnecessary re-renders
   const handleInstallationClick = useCallback(() => {
-    onButtonClick?.()
-  }, [onButtonClick])
+    onInstallationClick?.()
+  }, [onInstallationClick])
 
-  const handleExternalLinkClick = useCallback(() => {
-    onButtonClick?.()
-    window.open(result.link || result.url, '_blank', 'noopener,noreferrer')
-  }, [onButtonClick, result.link, result.url])
+  const handleExternalLinkClick = useCallback((e: React.MouseEvent) => {
+    // ⚠️ Per requirements: prevent external navigation, do nothing
+    e.preventDefault()
+    e.stopPropagation()
+    // No action taken - external links are disabled
+  }, [])
 
   return (
     <article
@@ -192,18 +197,18 @@ function ResultCard({ result, onButtonClick }: ResultCardProps) {
           <button
             onClick={handleInstallationClick}
             className="w-full bg-gradient-to-r from-emerald-600 to-emerald-700 text-white py-2.5 sm:py-3 rounded-xl font-bold hover:from-emerald-700 hover:to-emerald-800 transition-all duration-200 shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 text-sm sm:text-base"
-            aria-label={`חפש מוסכים להתקנת ${result.title}`}
+            aria-label={`${t('results.actions.installation')} - ${result.title}`}
           >
-            חפש מוסכים להתקנה
+            {t('results.actions.installation')}
           </button>
 
           <button
             onClick={handleExternalLinkClick}
             className="w-full flex items-center justify-center gap-2 bg-gray-100 text-gray-800 py-2.5 sm:py-3 rounded-xl font-medium hover:bg-gray-200 transition-all duration-200 border border-gray-200 hover:border-gray-300 text-sm sm:text-base"
-            aria-label={`צפה במוצר ${result.title} באתר ${result.source}`}
+            aria-label={`${t('results.actions.viewWebsite', { source: result.source })} - ${result.title}`}
           >
             <ExternalLink className="w-4 h-4" aria-hidden="true" />
-            צפה באתר {result.source}
+            {t('results.actions.viewWebsite', { source: result.source })}
           </button>
         </div>
       </div>
@@ -219,6 +224,6 @@ export default React.memo(ResultCard, (prevProps, nextProps) => {
     prevProps.result.priceValue === nextProps.result.priceValue &&
     prevProps.result.source === nextProps.result.source &&
     prevProps.result.link === nextProps.result.link &&
-    prevProps.onButtonClick === nextProps.onButtonClick
+    prevProps.onInstallationClick === nextProps.onInstallationClick
   )
 })

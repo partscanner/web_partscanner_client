@@ -3,11 +3,11 @@ import { SearchState } from './searchTypes';
 
 const STORAGE_KEY = 'carPartsSearcher_searchState';
 
-// Fields that should be persisted
+// Fields that should be persisted (excluding sensitive inputs)
 const PERSISTABLE_FIELDS: (keyof SearchState)[] = [
-    'vehicleNumber',
-    'vehicleInfo',
-    'partQuery',
+    // 'vehicleNumber', // ❌ Do not persist vehicle input (privacy)
+    'vehicleInfo',    // ✅ Persist resolved vehicle data
+    // 'partQuery',   // ❌ Do not persist part search input (UX requirement)
     'selectedCategoryId',
     'selectedPlatforms',
     'filters'
@@ -92,9 +92,9 @@ export function usePersistence(state: SearchState): void {
 
         return () => clearTimeout(timeoutId);
     }, [
-        state.vehicleNumber,
-        state.vehicleInfo,
-        state.partQuery,
+        // state.vehicleNumber, // ❌ Excluded from persistence
+        state.vehicleInfo,      // ✅ Persist resolved vehicle data
+        // state.partQuery,     // ❌ Excluded from persistence
         state.selectedCategoryId,
         state.selectedPlatforms,
         state.filters

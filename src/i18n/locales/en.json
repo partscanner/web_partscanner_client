@@ -5,6 +5,7 @@
       "subtitle": "Enter your vehicle number to get parts specifically tailored for it",
       "governmentNotice": "Connected to Israel's government vehicle registry",
       "placeholder": "Enter vehicle number (e.g.: 123-45-678)",
+      "resetNotice": "Field cleared automatically for security",
       "searching": "Searching vehicle details...",
       "continueButton": "Continue to part selection",
       "validNumber": "Valid vehicle number ✓",
@@ -69,6 +70,10 @@
       "optionalNotice": "We couldn't verify an exact OEM for this query. Showing best matches by search.",
       "tryDifferentQuery": "Try refining the part name for better accuracy."
     },
+    "actions": {
+      "installation": "Find workshops for installation",
+      "viewWebsite": "View on {{source}} website"
+    },
     "thankYou": {
       "title": "Thank You!",
       "message": "Thank you for using our website!"
@@ -80,6 +85,10 @@
     "verified": "Verified",
     "reviews": "reviews",
     "selectService": "Select Service",
+    "contact": {
+      "thankYouTitle": "Thank You!",
+      "thankYouBody": "A service representative will contact you soon to schedule the installation appointment."
+    },
     "backToResults": "Back to Results",
     "newSearch": "New Search",
     "serviceDetails": "Service Details",
@@ -146,5 +155,11 @@
       "retrying": "Trying Again...",
       "help": "If the problem persists, please contact technical support."
     }
+  },
+  "common": {
+    "close": "Close",
+    "ok": "OK", 
+    "cancel": "Cancel",
+    "back": "Back"
   }
 }

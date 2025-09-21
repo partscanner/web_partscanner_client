@@ -1,10 +1,11 @@
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useSearchContext } from '../context/SearchProvider';
 import { InstallationService } from '../../../services/installation/mockData';
 import { InstallationService as InstallationServiceType } from '../context/searchTypes';
 
 export function useInstallation() {
     const { state, dispatch } = useSearchContext();
+    const [showThankYouPopup, setShowThankYouPopup] = useState(false);
 
     const loadInstallationServices = useCallback(async () => {
         if (!state.selectedPart) return;
@@ -27,17 +28,22 @@ export function useInstallation() {
     }, [state.selectedPart, state.vehicleInfo, dispatch]);
 
     const selectService = useCallback((service: InstallationServiceType) => {
-        // Handle service selection - could redirect to external booking system
+        // ✅ Per requirements: contact buttons show thank-you popup
         console.log('Selected service:', service);
-        // For now, just show a success message or redirect
-        dispatch({ type: 'SET_STEP', step: 'RESULTS' });
-    }, [dispatch]);
+        setShowThankYouPopup(true);
+    }, []);
 
     const goBack = useCallback(() => {
         dispatch({ type: 'SET_STEP', step: 'RESULTS' });
     }, [dispatch]);
 
     const newSearch = useCallback(() => {
+        dispatch({ type: 'RESET_FLOW' });
+    }, [dispatch]);
+
+    const closeThankYou = useCallback(() => {
+        // ✅ Per requirements: after closing popup, reset flow and go to VehicleInput
+        setShowThankYouPopup(false);
         dispatch({ type: 'RESET_FLOW' });
     }, [dispatch]);
 
@@ -53,9 +59,11 @@ export function useInstallation() {
         isLoading: state.isLoading,
         selectedPart: state.selectedPart,
         vehicleInfo: state.vehicleInfo,
+        showThankYouPopup,
         selectService,
         goBack,
         newSearch,
-        loadInstallationServices
+        loadInstallationServices,
+        closeThankYou
     };
 }

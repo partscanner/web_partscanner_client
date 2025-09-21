@@ -10,20 +10,19 @@ import ResultList from '../components/ResultList';
 import LoadingState from '../components/LoadingState';
 import EmptyState from '../components/EmptyState';
 import OemOptionalNotice from '../components/OemOptionalNotice';
-import Popup from '../../../components/Popup';
 
 export default function Results() {
   const { t } = useTranslation();
   const { state } = useSearchContext();
   const { selectedPlatforms, searchProgress, isLoading, searchResults, partQuery, vehicleInfo, filters } = state;
   const {
-    platforms, sortOrder, showThankYouPopup, isOemOptional, handleSortChange, handleSortOrderChange,
-    togglePlatform, goBack, resetSearch, handleRefreshSearch, handleThankYou, closeThankYou
+    platforms, sortOrder, isOemOptional, handleSortChange, handleSortOrderChange,
+    togglePlatform, goBack, resetSearch, handleRefreshSearch, goToInstallation
   } = useResults();
 
   const renderContent = () => {
     if (isLoading && Object.keys(searchProgress).length === 0) return <LoadingState />;
-    if (searchResults.length > 0) return <ResultList results={searchResults} onButtonClick={handleThankYou} />;
+    if (searchResults.length > 0) return <ResultList results={searchResults} onInstallationClick={goToInstallation} />;
     return (
       <EmptyState
         icon={SearchIcon}
@@ -47,7 +46,7 @@ export default function Results() {
 
         {vehicleInfo && (
           <div className="mb-8">
-            <VehicleHeroCard vehicleInfo={vehicleInfo} />
+          <VehicleHeroCard vehicleInfo={vehicleInfo} />
           </div>
         )}
 
@@ -69,14 +68,6 @@ export default function Results() {
         <OemOptionalNotice show={isOemOptional} />
 
         {renderContent()}
-
-        <Popup
-          isOpen={showThankYouPopup}
-          title={t('results.thankYou.title')}
-          message={t('results.thankYou.message')}
-          type="success"
-          onClose={closeThankYou}
-        />
       </div>
     </div>
   );
