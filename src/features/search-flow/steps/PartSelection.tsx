@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { ArrowRight } from 'lucide-react';
 import { usePartSelection } from '../hooks/usePartSelection';
 import Popup from '../../../components/Popup';
-import VehicleSummary from '../components/VehicleSummary';
+import VehicleSummaryCard from '../components/VehicleSummaryCard';
 import PartSearchBox from '../components/PartSearchBox';
 import PartCategoriesGrid from '../components/PartCategoriesGrid';
 import ErrorState from '../components/ErrorState';
@@ -49,7 +49,7 @@ export default function PartSelection() {
       </div>
 
       {/* Vehicle Summary with License Number */}
-      <VehicleSummary vehicleInfo={vehicleInfo} />
+      <VehicleSummaryCard vehicle={vehicleInfo} />
 
       {/* Part Search Box */}
       <PartSearchBox
