@@ -24,6 +24,17 @@
       "server": "Internal server error. Please try again later.",
       "validation": "Invalid vehicle number. Enter a 7-8 digit number.",
       "network": "Network error. Please check your internet connection and try again."
+    },
+    "summary": {
+      "title": "Vehicle Details",
+      "manufacturer": "Manufacturer",
+      "model": "Model",
+      "subModel": "Sub-model",
+      "year": "Year",
+      "color": "Color"
+    },
+    "plate": {
+      "label": "License Number"
     }
   },
   "parts": {
