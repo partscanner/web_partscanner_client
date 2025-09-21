@@ -26,22 +26,22 @@ export default function MechanicCard({ mechanic, onContact }: MechanicCardProps)
 
     return (
         <div className="bg-white dark:bg-neutral-900 rounded-2xl shadow-lg border border-gray-200 dark:border-neutral-700 p-5">
-      {/* Header: Avatar + Name + Rating */}
-      <div className="flex items-start gap-4 mb-4">
-        <img
-          src={mechanic.avatarUrl}
-          alt={mechanic.name}
-          className="w-16 h-16 rounded-full object-cover border-2 border-gray-200 dark:border-neutral-600 shrink-0"
-        />
-        <div className="min-w-0 flex-1">
-          <h3 className="font-bold text-lg text-gray-900 dark:text-white truncate">
-            {mechanic.name}
-          </h3>
-          <div className="mt-1">
-            <RatingStars value={mechanic.rating} size={14} />
-          </div>
-        </div>
-      </div>
+            {/* Header: Avatar + Name + Rating */}
+            <div className="flex items-start gap-4 mb-4">
+                <img
+                    src={mechanic.avatarUrl}
+                    alt={mechanic.name}
+                    className="w-16 h-16 rounded-full object-cover border-2 border-gray-200 dark:border-neutral-600 shrink-0"
+                />
+                <div className="min-w-0 flex-1">
+                    <h3 className="font-bold text-lg text-gray-900 dark:text-white truncate">
+                        {mechanic.name}
+                    </h3>
+                    <div className="mt-1">
+                        <RatingStars value={mechanic.rating} size={14} />
+                    </div>
+                </div>
+            </div>
 
             {/* Location Info */}
             <div className="flex items-center gap-2 mb-3 text-gray-600 dark:text-gray-300">
@@ -51,19 +51,19 @@ export default function MechanicCard({ mechanic, onContact }: MechanicCardProps)
                 </span>
             </div>
 
-      {/* Services */}
-      <div className="mb-4">
-        <div className="text-xs font-medium text-gray-700 dark:text-gray-300 mb-2">
-          {t('installation.services')}
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {mechanic.services.map((service, index) => (
-            <span key={index} className="inline-block bg-blue-100 dark:bg-blue-900/30 text-blue-800 dark:text-blue-200 text-xs px-2 py-1 rounded-full">
-              {service}
-            </span>
-          ))}
-        </div>
-      </div>
+            {/* Services */}
+            <div className="mb-4">
+                <div className="text-xs font-medium text-gray-700 dark:text-gray-300 mb-2">
+                    {t('installation.services')}
+                </div>
+                <div className="flex flex-wrap gap-2">
+                    {mechanic.services.map((service, index) => (
+                        <span key={index} className="inline-block bg-blue-100 dark:bg-blue-900/30 text-blue-800 dark:text-blue-200 text-xs px-2 py-1 rounded-full">
+                            {service}
+                        </span>
+                    ))}
+                </div>
+            </div>
 
             {/* WhatsApp Contact Button */}
             <button

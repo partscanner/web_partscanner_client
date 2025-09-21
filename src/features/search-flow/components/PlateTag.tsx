@@ -19,7 +19,7 @@ export default function PlateTag({ value, size = 'md' }: PlateTagProps) {
 
   const sizeClasses = {
     sm: 'px-2 py-1 text-sm',
-    md: 'px-3 py-2 text-base', 
+    md: 'px-3 py-2 text-base',
     lg: 'px-4 py-3 text-lg'
   };
 
@@ -30,7 +30,7 @@ export default function PlateTag({ value, size = 'md' }: PlateTagProps) {
   };
 
   return (
-    <div 
+    <div
       className={`
         inline-flex items-center justify-center
         bg-gradient-to-b from-amber-100 to-amber-200 

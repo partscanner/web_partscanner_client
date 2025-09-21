@@ -51,7 +51,7 @@ export default function Installation() {
               {t('installation.subtitle')}
             </p>
           </div>
-          
+
           <div className="flex gap-4">
             <button
               onClick={goBack}
@@ -60,7 +60,7 @@ export default function Installation() {
               <ArrowRight className="w-5 h-5 rotate-180" />
               {t('installation.backToResults')}
             </button>
-            
+
             <button
               onClick={newSearch}
               className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
@@ -81,11 +81,11 @@ export default function Installation() {
               <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-4">
                 {t('installation.thankyou.title')}
               </h2>
-              
+
               <p className="text-gray-600 dark:text-gray-300 mb-6">
                 {t('installation.thankyou.message')}
               </p>
-              
+
               <div className="flex gap-3">
                 <button
                   onClick={handleFinish}
@@ -93,7 +93,7 @@ export default function Installation() {
                 >
                   {t('installation.thankyou.finish')}
                 </button>
-                
+
                 <button
                   onClick={handleClose}
                   className="flex-1 bg-gray-200 hover:bg-gray-300 text-gray-800 font-medium py-3 px-4 rounded-xl transition-colors"
