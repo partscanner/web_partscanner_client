@@ -1,4 +1,3 @@
-import React from 'react';
 import { Car, CheckCircle, AlertCircle } from 'lucide-react';
 import { VehicleValidation } from '../context/searchTypes';
 
