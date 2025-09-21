@@ -47,12 +47,13 @@ function ResultCard({ result, onInstallationClick }: ResultCardProps) {
     onInstallationClick?.()
   }, [onInstallationClick])
 
-  const handleExternalLinkClick = useCallback((e: React.MouseEvent) => {
-    // ⚠️ Per requirements: prevent external navigation, do nothing
-    e.preventDefault()
-    e.stopPropagation()
-    // No action taken - external links are disabled
-  }, [])
+  const handleExternalLinkClick = useCallback(() => {
+    // ✅ Per requirements: open the product page if link exists
+    const productUrl = result.link || result.url;
+    if (!productUrl) return;
+    
+    window.open(productUrl, '_blank', 'noopener,noreferrer');
+  }, [result.link, result.url])
 
   return (
     <article
@@ -204,11 +205,12 @@ function ResultCard({ result, onInstallationClick }: ResultCardProps) {
 
           <button
             onClick={handleExternalLinkClick}
-            className="w-full flex items-center justify-center gap-2 bg-gray-100 text-gray-800 py-2.5 sm:py-3 rounded-xl font-medium hover:bg-gray-200 transition-all duration-200 border border-gray-200 hover:border-gray-300 text-sm sm:text-base"
-            aria-label={`${t('results.actions.viewWebsite', { source: result.source })} - ${result.title}`}
+            disabled={!result.link && !result.url}
+            className="w-full flex items-center justify-center gap-2 bg-gray-100 text-gray-800 py-2.5 sm:py-3 rounded-xl font-medium hover:bg-gray-200 disabled:bg-gray-50 disabled:text-gray-400 disabled:cursor-not-allowed transition-all duration-200 border border-gray-200 hover:border-gray-300 disabled:border-gray-100 text-sm sm:text-base"
+            aria-label={`${t('results.actions.openProduct')} - ${result.title}`}
           >
             <ExternalLink className="w-4 h-4" aria-hidden="true" />
-            {t('results.actions.viewWebsite', { source: result.source })}
+            {(result.link || result.url) ? t('results.actions.openProduct') : t('results.product.noLink')}
           </button>
         </div>
       </div>
