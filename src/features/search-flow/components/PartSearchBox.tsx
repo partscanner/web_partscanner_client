@@ -1,10 +1,7 @@
-import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Search } from 'lucide-react';
-import { VehicleInfo } from '../../../services/vehicleApiService';
 
 interface PartSearchBoxProps {
-    vehicleInfo: VehicleInfo | null;
     partQuery: string;
     isLoading: boolean;
     onQueryChange: (value: string) => void;
@@ -12,7 +9,6 @@ interface PartSearchBoxProps {
 }
 
 export default function PartSearchBox({
-    vehicleInfo,
     partQuery,
     isLoading,
     onQueryChange,
@@ -26,15 +22,7 @@ export default function PartSearchBox({
                 <div className="relative">
                     <input
                         type="text"
-                        placeholder={
-                            vehicleInfo
-                                ? t('parts.selection.searchPlaceholderWithVehicle', {
-                                    model: vehicleInfo.model,
-                                    subModel: vehicleInfo.sub_model || '',
-                                    year: vehicleInfo.year
-                                })
-                                : t('parts.selection.searchPlaceholderGeneral')
-                        }
+                        placeholder={t('flow.partSelection.search.placeholder')}
                         value={partQuery}
                         onChange={(e) => onQueryChange(e.target.value)}
                         onKeyDown={(e) => e.key === 'Enter' && onSearch()}

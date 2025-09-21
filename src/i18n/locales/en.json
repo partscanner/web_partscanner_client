@@ -72,7 +72,11 @@
     },
     "actions": {
       "installation": "Find workshops for installation",
-      "viewWebsite": "View on {{source}} website"
+      "viewWebsite": "View on {{source}} website",
+      "openProduct": "View Product"
+    },
+    "product": {
+      "noLink": "Link not available"
     },
     "thankYou": {
       "title": "Thank You!",
@@ -114,6 +118,18 @@
       "partSelection": "Part Selection",
       "results": "Results", 
       "installation": "Installation"
+    },
+    "partSelection": {
+      "title": "Select the part you're looking for",
+      "vehicle": {
+        "label": "For vehicle:"
+      },
+      "plate": "License Number",
+      "model": "{{manufacturer}} {{model}}",
+      "year": "Year: {{year}}",
+      "search": {
+        "placeholder": "Type part name or category (e.g., brakes, oil filter)"
+      }
     },
     "progress": {
       "step": "Step {{current}} of {{total}}",

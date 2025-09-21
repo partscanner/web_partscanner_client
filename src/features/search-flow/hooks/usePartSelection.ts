@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useEffect } from 'react';
 import { useSearchContext } from '../context/SearchProvider';
 import { usePlatformSearch } from './usePlatformSearch';
 import { PlatformSearchResult } from '../../../services/platform-search/types';
@@ -7,6 +7,13 @@ import { partCategories } from '../constants/categories';
 export function usePartSelection() {
     const { state, dispatch } = useSearchContext();
     const { searchAllPlatforms } = usePlatformSearch();
+
+    // Guard: if no vehicle info, navigate back to vehicle input
+    useEffect(() => {
+        if (!state.vehicleInfo) {
+            dispatch({ type: 'SET_STEP', step: 'VEHICLE_INPUT' });
+        }
+    }, [state.vehicleInfo, dispatch]);
 
     // Category selection logic
     const selectCategory = useCallback((categoryId: string) => {

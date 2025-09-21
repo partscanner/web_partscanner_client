@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { ArrowRight } from 'lucide-react';
 import { usePartSelection } from '../hooks/usePartSelection';
 import Popup from '../../../components/Popup';
-import VehicleInfoDisplay from '../components/VehicleInfoDisplay';
+import VehicleSummary from '../components/VehicleSummary';
 import PartSearchBox from '../components/PartSearchBox';
 import PartCategoriesGrid from '../components/PartCategoriesGrid';
 import ErrorState from '../components/ErrorState';
@@ -24,50 +24,48 @@ export default function PartSelection() {
     canSearch
   } = usePartSelection();
 
+  // Early return if no vehicle info (hook should handle navigation)
+  if (!vehicleInfo) {
+    return null;
+  }
+
   return (
     <div className="max-w-4xl mx-auto">
+      {/* Header with back button and title */}
       <div className="flex items-center justify-between mb-8">
         <button
           onClick={goBack}
           className="flex items-center text-gray-600 hover:text-gray-800 transition-colors"
         >
           <ArrowRight className="w-5 h-5 ml-1" />
-          {t('parts.selection.backButton')}
+          {t('flow.navigation.back')}
         </button>
         <div className="text-center">
-          <h1 className="text-3xl md:text-4xl font-bold text-gray-800 mb-2">{t('parts.selection.title')}</h1>
-          {vehicleInfo && (
-            <p className="text-lg text-gray-600">
-              {t('parts.selection.forVehicle', {
-                manufacturer: vehicleInfo.manufacturer,
-                model: vehicleInfo.model,
-                year: vehicleInfo.year
-              })}
-            </p>
-          )}
+          <h1 className="text-3xl md:text-4xl font-bold text-gray-800 mb-2">
+            {t('flow.partSelection.title')}
+          </h1>
         </div>
         <div />
       </div>
 
-      {/* Vehicle Info */}
-      {vehicleInfo && <VehicleInfoDisplay vehicleInfo={vehicleInfo} />}
+      {/* Vehicle Summary with License Number */}
+      <VehicleSummary vehicleInfo={vehicleInfo} />
 
-      {/* Search box */}
+      {/* Part Search Box */}
       <PartSearchBox
-        vehicleInfo={vehicleInfo}
         partQuery={partQuery}
         isLoading={isLoading}
         onQueryChange={updatePartQuery}
         onSearch={searchAll}
       />
 
-      {/* Categories */}
+      {/* Part Categories */}
       <PartCategoriesGrid
         selectedCategoryId={selectedCategoryId}
         onSelectCategory={selectCategory}
       />
 
-      {/* OEM Error Popup */}
+      {/* Error Popup */}
       <Popup
         isOpen={!!errorMessage}
         title={t('parts.selection.partNotFoundTitle')}

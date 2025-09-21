@@ -72,7 +72,11 @@
     },
     "actions": {
       "installation": "חפש מוסכים להתקנה",
-      "viewWebsite": "צפה באתר {{source}}"
+      "viewWebsite": "צפה באתר {{source}}",
+      "openProduct": "צפה במוצר"
+    },
+    "product": {
+      "noLink": "קישור לא זמין"
     },
     "thankYou": {
       "title": "תודה רבה!",
@@ -114,6 +118,18 @@
       "partSelection": "בחירת חלק", 
       "results": "תוצאות",
       "installation": "התקנה"
+    },
+    "partSelection": {
+      "title": "בחר את החלק שאתה מחפש",
+      "vehicle": {
+        "label": "עבור הרכב:"
+      },
+      "plate": "מספר רישוי",
+      "model": "{{manufacturer}} {{model}}",
+      "year": "שנת ייצור: {{year}}",
+      "search": {
+        "placeholder": "הקלד שם החלק או קטגוריה (למשל: בלמים, פילטר שמן)"
+      }
     },
     "progress": {
       "step": "שלב {{current}} מתוך {{total}}",
