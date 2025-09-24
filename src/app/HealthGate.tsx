@@ -8,10 +8,14 @@
 import React, { useState, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AlertTriangle, RefreshCw } from 'lucide-react'
-import { env } from '../config/env'
+import { ENV } from '../config/env'
 import { createLogger } from '../utils/log'
 
 const logger = createLogger('HealthGate')
+
+// Debounce health check warnings to prevent log spam
+let lastHealthLogTime = 0
+const HEALTH_LOG_DEBOUNCE_MS = 10000 // 10 seconds
 
 interface HealthGateProps {
     children: React.ReactNode
@@ -47,11 +51,12 @@ export default function HealthGate({ children }: HealthGateProps) {
         try {
             logger.debug('Checking backend health', { attempt: retryCount + 1 })
 
-            const response = await fetch(`${env.BACKEND_BASE}/health`, {
+            const response = await fetch(`${ENV.apiBase}/health`, {
                 method: 'GET',
                 headers: {
                     'Accept': 'application/json',
                 },
+                credentials: 'include', // Include credentials as requested
                 // Timeout after 5 seconds
                 signal: AbortSignal.timeout(5000)
             })
@@ -62,19 +67,28 @@ export default function HealthGate({ children }: HealthGateProps) {
 
             const data = await response.json()
 
-            logger.info('Backend health check passed', {
-                services: data.services,
-                timestamp: data.timestamp
-            })
+            // Only log success in debug mode to reduce noise
+            if (ENV.nodeEnv === 'development') {
+                logger.debug('Backend health check passed', {
+                    services: data.services,
+                    timestamp: data.timestamp
+                })
+            }
 
             return data
         } catch (error) {
             const errorMessage = error instanceof Error ? error.message : 'Unknown error'
 
-            logger.warn('Backend health check failed', {
-                error: errorMessage,
-                attempt: retryCount + 1
-            })
+            // Debounce health check warnings to prevent log spam
+            const now = Date.now()
+            if (now - lastHealthLogTime > HEALTH_LOG_DEBOUNCE_MS) {
+                logger.warn('Backend health check failed', {
+                    error: errorMessage,
+                    attempt: retryCount + 1,
+                    apiBase: ENV.apiBase
+                })
+                lastHealthLogTime = now
+            }
 
             return {
                 ok: false,
