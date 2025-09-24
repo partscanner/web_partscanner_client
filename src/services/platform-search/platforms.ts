@@ -28,6 +28,15 @@ export const PLATFORMS: Platform[] = [
     isActive: true,
     searchDelay: 1500,
   },
+  {
+    id: 'aliexpress',
+    name: 'AliExpress',
+    logo: '🛍️', // shopping bag, global marketplace
+    description: 'מוצרים מכל העולם במחירים תחרותיים ומשלוח חינם',
+    baseUrl: 'https://www.aliexpress.com',
+    isActive: true,
+    searchDelay: 1600,
+  },
 ];
 
 export function getPlatforms(): Platform[] {

@@ -3,6 +3,7 @@ import { useSearchContext } from '../context/SearchProvider';
 import { usePlatformSearch } from './usePlatformSearch';
 import { PlatformSearchResult } from '../../../services/platform-search/types';
 import { partCategories } from '../constants/categories';
+import { useDebouncedCallback } from '../../../utils/debounce';
 
 export function usePartSelection() {
     const { state, dispatch } = useSearchContext();
@@ -39,8 +40,8 @@ export function usePartSelection() {
         dispatch({ type: 'CLEAR_ERROR' });
     }, [dispatch]);
 
-    // Main search orchestration
-    const searchAll = useCallback(async () => {
+    // Internal search function (not debounced)
+    const executeSearch = useCallback(async () => {
         const { selectedPlatforms, partQuery, vehicleInfo, searchResults } = state;
 
         if (!partQuery.trim()) return;
@@ -104,6 +105,9 @@ export function usePartSelection() {
             dispatch({ type: 'SET_LOADING', value: false });
         }
     }, [state, dispatch, searchAllPlatforms]);
+
+    // Debounced search function for user interactions
+    const searchAll = useDebouncedCallback(executeSearch, 300, [executeSearch]);
 
     // Return stable, typed interface
     return {

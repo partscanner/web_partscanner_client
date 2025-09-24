@@ -1,5 +1,6 @@
 // Servicios de plataformas
 import { AmazonApiService, setAmazonDebugLogger } from '../amazon';
+import { AliExpressApiService } from '../aliexpress';
 import { findOEMWithRetry } from '../oem/service';
 
 // Infra de plataformas
@@ -11,6 +12,8 @@ import {
   platformizeResults,
   getVehicleImage,
 } from './helpers';
+import { buildCleanEnglishQuery } from '../../utils/searchHygiene';
+import { searchDebugLogger } from '../../utils/searchDebug';
 
 import type { Platform, PlatformSearchResult } from './types';
 
@@ -63,6 +66,24 @@ export class PlatformSearchService {
       return results;
     }
 
+    // ALIEXPRESS: API real
+    if (platformId === 'aliexpress') {
+      const results = await this.searchRealAliExpress(query, vehicleInfo);
+
+      if (results.length === 0 && vehicleInfo) {
+        globalAddLog?.('api', 'AliExpress: No results, trying fallback with vehicle info', 'aliexpress', {
+          originalQuery: query,
+          vehicleInfo,
+        });
+
+        const fallbackQuery = buildFallbackQuery(query, vehicleInfo);
+        await new Promise((r) => setTimeout(r, 3000));
+        return await this.searchRealAliExpress(fallbackQuery, vehicleInfo);
+      }
+
+      return results;
+    }
+
     // EBAY / TEMU / otros (mock)
     const enhancedQuery = buildEnhancedQuery(query, vehicleInfo);
     await new Promise((r) => setTimeout(r, platform.searchDelay));
@@ -82,14 +103,14 @@ export class PlatformSearchService {
     if (!query?.trim()) return [];
 
     try {
-      let searchQuery = query;
-      if (vehicleInfo) {
-        // ✅ Updated to use VehicleDTO structure (removed sub_model since it doesn't exist)
-        const extra = [vehicleInfo.manufacturer, vehicleInfo.model]
-          .filter(Boolean)
-          .join(' ');
-        if (extra) searchQuery = `${extra} ${query}`;
-      }
+      // Build clean English search query for better OEM results
+      let searchQuery = buildCleanEnglishQuery(query, vehicleInfo, false); // Don't add 'genuine' for OEM search
+
+      globalAddLog?.('debug', `Built clean search query: "${query}" → "${searchQuery}"`, 'oem-preprocessing', {
+        originalQuery: query,
+        cleanQuery: searchQuery,
+        vehicleInfo
+      });
 
       globalAddLog?.('oem', `מתחיל חיפוש מק\"ט OEM עבור: \"${searchQuery}\"`, 'chatgpt', {
         originalQuery: query,
@@ -121,6 +142,8 @@ export class PlatformSearchService {
 
         if (platformId === 'amazon') {
           oemResults = await this.searchRealAmazon(oemResult.partNumber, vehicleInfo);
+        } else if (platformId === 'aliexpress') {
+          oemResults = await this.searchRealAliExpress(oemResult.partNumber, vehicleInfo);
         } else {
           oemResults = await this.searchInPlatform(platformId, oemResult.partNumber, vehicleInfo);
         }
@@ -147,6 +170,8 @@ export class PlatformSearchService {
 
         if (platformId === 'amazon') {
           cleanResults = await this.searchRealAmazon(oemResult.cleanSearch, vehicleInfo);
+        } else if (platformId === 'aliexpress') {
+          cleanResults = await this.searchRealAliExpress(oemResult.cleanSearch, vehicleInfo);
         } else {
           cleanResults = await this.searchInPlatform(platformId, oemResult.cleanSearch, vehicleInfo);
         }
@@ -172,10 +197,15 @@ export class PlatformSearchService {
 
       let fallbackResults: PlatformSearchResult[] = [];
 
+      // Use clean English query for fallback search
+      const fallbackQuery = buildCleanEnglishQuery(query, vehicleInfo, true);
+
       if (platformId === 'amazon') {
-        fallbackResults = await this.searchRealAmazon(query, vehicleInfo);
+        fallbackResults = await this.searchRealAmazon(fallbackQuery, vehicleInfo);
+      } else if (platformId === 'aliexpress') {
+        fallbackResults = await this.searchRealAliExpress(fallbackQuery, vehicleInfo);
       } else {
-        fallbackResults = await this.searchInPlatform(platformId, query, vehicleInfo);
+        fallbackResults = await this.searchInPlatform(platformId, fallbackQuery, vehicleInfo);
       }
 
       if (fallbackResults.length > 0) {
@@ -224,6 +254,20 @@ export class PlatformSearchService {
       return products.map((p) => AmazonApiService.convertToSearchResult(p)).slice(0, 6);
     } catch (err) {
       console.error('Error searching real Amazon:', err);
+      return [];
+    }
+  }
+
+  private static async searchRealAliExpress(
+    query: string,
+    vehicleInfo?: any
+  ): Promise<PlatformSearchResult[]> {
+    try {
+      const results = await AliExpressApiService.searchCarParts(query, vehicleInfo);
+      if (!results?.length) return [];
+      return results.slice(0, 6);
+    } catch (err) {
+      console.error('Error searching real AliExpress:', err);
       return [];
     }
   }

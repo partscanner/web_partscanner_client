@@ -197,5 +197,11 @@
     "ok": "OK", 
     "cancel": "Cancel",
     "back": "Back"
+  },
+  "platform": {
+    "amazon": "Amazon",
+    "ebay": "eBay",
+    "temu": "Temu",
+    "aliexpress": "AliExpress"
   }
 }

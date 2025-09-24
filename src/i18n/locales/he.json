@@ -197,5 +197,11 @@
     "ok": "אישור",
     "cancel": "ביטול",
     "back": "חזור"
+  },
+  "platform": {
+    "amazon": "Amazon",
+    "ebay": "eBay",
+    "temu": "Temu",
+    "aliexpress": "AliExpress"
   }
 }
