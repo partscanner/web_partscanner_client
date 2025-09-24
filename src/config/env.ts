@@ -6,9 +6,9 @@
  */
 
 interface EnvironmentConfig {
-    // Backend Configuration
-    API_BASE_URL: string
+    // Backend Configuration - Single source of truth
     BACKEND_BASE: string
+    API_BASE_URL: string
 
     // UI Configuration  
     LOCALE_DEFAULT: string
@@ -31,39 +31,33 @@ function createEnvironmentConfig(): EnvironmentConfig {
     const isDev = nodeEnv === 'development'
     const isProd = nodeEnv === 'production'
 
-    // Required environment variables
-    const requiredInProduction = ['VITE_BACKEND_BASE']
+    // Get VITE_API_URL with development fallback
+    const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:3001'
 
-    // Get environment values with fallbacks
-    const backendBase = import.meta.env.VITE_BACKEND_BASE || 'http://localhost:3001'
+    // Build-time guard: Fail production builds if VITE_API_URL is missing
+    if (isProd && !import.meta.env.VITE_API_URL) {
+        throw new Error(
+            `Missing required environment variable in production: VITE_API_URL.\n` +
+            'Please set VITE_API_URL to your backend URL (e.g., https://carpartssearcherback.onrender.com) in your production environment.'
+        )
+    }
+
+    // Other environment values with fallbacks
     const localeDefault = import.meta.env.VITE_LOCALE_DEFAULT || 'he'
     const featuresRaw = import.meta.env.VITE_FEATURES || ''
-
-    // Validate required vars in production
-    if (isProd) {
-        const missingVars: string[] = []
-
-        if (!import.meta.env.VITE_BACKEND_BASE) {
-            missingVars.push('VITE_BACKEND_BASE')
-        }
-
-        if (missingVars.length > 0) {
-            throw new Error(
-                `Missing required environment variables in production: ${missingVars.join(', ')}.\n` +
-                'Please check your .env configuration and ensure all required variables are set.'
-            )
-        }
-    }
 
     // Parse feature flags
     const features = featuresRaw
         .split(',')
-        .map(f => f.trim())
+        .map((f: string) => f.trim())
         .filter(Boolean)
 
+    // Single source of truth for backend base URL
+    const backendBase = apiUrl.replace(/\/+$/, '') // Remove trailing slashes
+
     return {
-        API_BASE_URL: backendBase + '/api',
         BACKEND_BASE: backendBase,
+        API_BASE_URL: `${backendBase}/api`,
         LOCALE_DEFAULT: localeDefault,
         NODE_ENV: nodeEnv,
         DEV: isDev,
@@ -88,11 +82,13 @@ export const hasFeature = (feature: string): boolean => {
 }
 
 /**
- * Validate environment on module load in production
+ * Environment logging and validation
  */
 if (env.PROD) {
     console.info('🔧 Environment configuration loaded for production')
 } else {
+    // Quick smoke verification - log backend base in development
+    console.log('[ENV] backendBase:', env.BACKEND_BASE)
     console.info('🔧 Environment configuration loaded for development', {
         backendBase: env.BACKEND_BASE,
         locale: env.LOCALE_DEFAULT,
