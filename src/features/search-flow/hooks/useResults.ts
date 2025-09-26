@@ -86,12 +86,20 @@ export function useResults() {
             dispatch({ type: 'SET_STEP', step: 'RESULTS' });
             
         } catch (error) {
-            const errorMessage = error instanceof Error ? error.message : 'Search failed';
             console.error('Marketplace search error:', error);
+            
+            // Preserve backend error message which includes request ID for debugging
+            const errorMessage = error instanceof Error ? error.message : 'Search failed';
+            
+            // Check if error contains a request ID for better UX
+            const hasRequestId = errorMessage.includes('Ref:');
+            const userMessage = hasRequestId 
+                ? `Search failed. ${errorMessage}` 
+                : 'No results found for this query. Please try a different part name or check your vehicle information.';
             
             dispatch({ 
                 type: 'SET_ERROR', 
-                message: 'No results found for this query. Please try a different part name or check your vehicle information.' 
+                message: userMessage
             });
             
         } finally {

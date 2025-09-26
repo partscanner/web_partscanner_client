@@ -33,6 +33,17 @@ export interface MarketSearchResponse {
     aliexpress: MarketItem[];
     madeinchina: MarketItem[];
   };
+  reqId?: string; // Backend request ID for debugging
+}
+
+// Backend error response structure
+export interface MarketplaceError {
+  error: {
+    message: string;
+    code?: string;
+    details?: any;
+  };
+  reqId?: string;
 }
 
 // Request payload for marketplace search
@@ -57,10 +68,23 @@ export class MarketplacesApiService {
    * @returns Aggregated results from all enabled providers
    */
   static async searchMarketplaces(payload: MarketplaceSearchRequest): Promise<MarketSearchResponse> {
+    // Clean payload: remove undefined fields to send exact data backend expects
+    const cleanPayload: MarketplaceSearchRequest = {
+      maker: payload.maker || '',
+      model: payload.model || '',
+      year: Number(payload.year) || new Date().getFullYear(),
+      userQuery: payload.userQuery?.trim() || ''
+    };
+    
+    // Only add optional fields if they have values
+    if (payload.subModel) cleanPayload.subModel = payload.subModel;
+    if (payload.engine) cleanPayload.engine = payload.engine;
+
     try {
       log.debug('Calling aggregated marketplace search', {
-        ...payload,
-        vinIncluded: false // Explicitly log VIN is never sent
+        ...cleanPayload,
+        vinIncluded: false, // Explicitly log VIN is never sent
+        oemIncluded: false  // Explicitly log OEM is never sent
       });
 
       const response = await fetchWithBackoff(
@@ -70,33 +94,66 @@ export class MarketplacesApiService {
           headers: {
             'Content-Type': 'application/json',
           },
-          body: JSON.stringify(payload)
+          body: JSON.stringify(cleanPayload)
         },
-        { 
-          maxRetries: 3, 
-          baseDelayMs: 1000, 
-          timeoutMs: 30000 
+        {
+          maxRetries: 3,
+          baseDelayMs: 1000,
+          timeoutMs: 30000
         }
       );
 
       if (!response.ok) {
-        const errorText = await response.text().catch(() => 'Unknown error');
-        throw new Error(`Marketplace search failed: ${response.status} ${response.statusText} - ${errorText}`);
+        // Try to parse error as JSON first
+        let errorData: MarketplaceError | null = null;
+        let errorText = 'Unknown error';
+        
+        try {
+          const responseText = await response.text();
+          if (responseText) {
+            try {
+              errorData = JSON.parse(responseText) as MarketplaceError;
+              errorText = errorData.error?.message || responseText;
+            } catch {
+              errorText = responseText;
+            }
+          }
+        } catch {
+          errorText = `HTTP ${response.status}: ${response.statusText}`;
+        }
+
+        // Log full error details for debugging
+        if (ENV.nodeEnv === 'development') {
+          console.error('[MarketplacesApiService] Request failed:', {
+            url: `${ENV.apiBase}/api/marketplaces`,
+            payload: cleanPayload,
+            status: response.status,
+            statusText: response.statusText,
+            errorData,
+            reqId: errorData?.reqId
+          });
+        }
+
+        // Create user-friendly error with request ID
+        const reqIdSuffix = errorData?.reqId ? ` Ref: ${errorData.reqId}` : '';
+        const userMessage = errorData?.error?.message || 'Search service temporarily unavailable';
+        
+        throw new Error(`${userMessage}.${reqIdSuffix}`);
       }
 
       const data: MarketSearchResponse = await response.json();
-      
+
       // Validate response structure
       if (!data.results) {
         throw new Error('Invalid response: missing results object');
       }
 
-      // Ensure all results have required url field
+      // Only filter/cap if backend doesn't already handle it (cap at 10 per provider as fallback)
       Object.entries(data.results).forEach(([provider, items]) => {
         if (Array.isArray(items)) {
           data.results[provider as keyof typeof data.results] = items
             .filter(item => item.url) // Only keep items with URLs
-            .slice(0, 10) // Limit to 10 items per provider
+            .slice(0, 10) // Fallback cap (backend should handle this)
             .map(item => ({
               ...item,
               source: provider as MarketItem['source'] // Ensure source is set correctly
@@ -106,6 +163,7 @@ export class MarketplacesApiService {
 
       log.debug('Marketplace search successful', {
         cleanSearch: data.cleanSearch,
+        reqId: data.reqId,
         providerCounts: {
           amazon: data.results.amazon?.length || 0,
           ebay: data.results.ebay?.length || 0,
@@ -119,16 +177,25 @@ export class MarketplacesApiService {
 
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+      
+      // Log error with sanitized payload (no sensitive data)
       log.error('Marketplace search failed', {
         error: errorMessage,
         payload: {
-          ...payload,
-          // Don't log sensitive data
-          vinPresent: false
+          maker: cleanPayload.maker,
+          model: cleanPayload.model,
+          year: cleanPayload.year,
+          hasSubModel: !!cleanPayload.subModel,
+          hasEngine: !!cleanPayload.engine,
+          queryLength: cleanPayload.userQuery?.length || 0,
+          // Never log VIN/OEM or full query for privacy
+          vinPresent: false,
+          oemPresent: false
         }
       });
 
-      throw new Error(`Marketplace search failed: ${errorMessage}`);
+      // Re-throw with preserved message (includes reqId if available)
+      throw error;
     }
   }
 

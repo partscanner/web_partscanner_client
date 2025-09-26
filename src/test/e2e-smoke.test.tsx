@@ -94,9 +94,9 @@ describe('E2E CleanSearch Flow', () => {
           maker: 'KIA',
           model: 'SPORTAGE',
           year: 2017,
-          subModel: undefined,
-          engine: 'G4FJ',
-          userQuery: 'oil pump'
+          userQuery: 'oil pump',
+          engine: 'G4FJ'
+          // No subModel (empty values cleaned out)
           // VIN is NEVER included
         })
       })
@@ -122,7 +122,7 @@ describe('E2E CleanSearch Flow', () => {
         aliexpress: [],
         madeinchina: [
           {
-            title: 'משאבת שמן ספורטאז' כללי',
+            title: 'משאבת שמן ספורטאז כללי',
             priceValue: 150,
             url: 'https://made-in-china.com/oil-pump-hebrew-789',
             source: 'madeinchina'
@@ -156,9 +156,8 @@ describe('E2E CleanSearch Flow', () => {
           maker: 'KIA',
           model: 'SPORTAGE',
           year: 2017,
-          subModel: undefined,
-          engine: '',
           userQuery: 'משאבת שמן'
+          // No subModel/engine (empty values cleaned out)
           // VIN is NEVER included
         })
       })
@@ -245,6 +244,7 @@ describe('E2E CleanSearch Flow', () => {
       ok: true,
       json: () => Promise.resolve({
         cleanSearch: 'KIA SPORTAGE 2017 test query',
+        reqId: 'req_123456789',
         results: {
           amazon: [{ title: 'Test Product', url: 'https://amazon.com/test', source: 'amazon' }],
           ebay: [],
@@ -261,7 +261,7 @@ describe('E2E CleanSearch Flow', () => {
       { manufacturer: 'KIA', model: 'SPORTAGE', year: 2017 }
     );
 
-    // Should call only the aggregated endpoint
+    // Should call only the aggregated endpoint with exact payload (no undefined/empty fields)
     expect(mockFetch).toHaveBeenCalledTimes(1);
     expect(mockFetch).toHaveBeenCalledWith(
       `${ENV.apiBase}/api/marketplaces`,
@@ -271,10 +271,10 @@ describe('E2E CleanSearch Flow', () => {
           maker: 'KIA',
           model: 'SPORTAGE', 
           year: 2017,
-          subModel: undefined,
-          engine: '',
           userQuery: 'test query'
+          // No subModel/engine (empty values cleaned out)
           // VIN is NEVER included
+          // OEM is NEVER included
         })
       })
     );
@@ -283,22 +283,43 @@ describe('E2E CleanSearch Flow', () => {
     expect(results[0].source).toBe('amazon');
   });
 
-  it('should NOT send VIN to marketplace endpoints', async () => {
-    // Mock backend normalization response
+  it('should handle backend errors with request ID properly', async () => {
+    // Mock backend error response
     mockFetch.mockResolvedValueOnce({
-      ok: true,
-      json: () => Promise.resolve({
-        cleanSearch: 'KIA SPORTAGE 2017 oil pump',
-        confidence: 0.85
-      })
+      ok: false,
+      status: 429,
+      statusText: 'Too Many Requests',
+      text: () => Promise.resolve(JSON.stringify({
+        error: {
+          message: 'Rate limit exceeded',
+          code: 'RATE_LIMIT'
+        },
+        reqId: 'req_error_123'
+      }))
     });
 
-    // Mock marketplace endpoint response
+    // Test error handling
+    await expect(
+      PlatformSearchService.searchAll(
+        'test query',
+        { manufacturer: 'KIA', model: 'SPORTAGE', year: 2017 }
+      )
+    ).rejects.toThrow('Rate limit exceeded. Ref: req_error_123');
+  });
+
+  it('should NOT send VIN to marketplace endpoints', async () => {
+    // Mock aggregated marketplace endpoint response
     mockFetch.mockResolvedValueOnce({
       ok: true,
       json: () => Promise.resolve({
-        status: 'OK',
-        data: { products: [] }
+        cleanSearch: 'KIA SPORTAGE 2017 oil pump G4FJ',
+        results: {
+          amazon: [],
+          ebay: [],
+          temu: [],
+          aliexpress: [],
+          madeinchina: []
+        }
       })
     });
 
@@ -310,39 +331,33 @@ describe('E2E CleanSearch Flow', () => {
       vin: '1KNDJ23C8VR123456' // VIN should NOT be sent to marketplace
     };
 
-    // Test Amazon search
-    await PlatformSearchService.searchInPlatform(
-      'amazon',
+    // Test aggregated search with VIN in vehicle info
+    await PlatformSearchService.searchAll(
       'oil pump',
       vehicleInfoWithVin
     );
 
-    // Verify first call was to normalization endpoint (allowed to have VIN)
-    expect(mockFetch).toHaveBeenNthCalledWith(1,
-      `${ENV.apiBase}/api/oem/extract`,
+    // Verify single call to aggregated marketplace endpoint
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+    expect(mockFetch).toHaveBeenCalledWith(
+      `${ENV.apiBase}/api/marketplaces`,
       expect.objectContaining({
         method: 'POST',
         body: JSON.stringify({
-          manufacturer: 'KIA',
+          maker: 'KIA',
           model: 'SPORTAGE',
           year: 2017,
-          engine: 'G4FJ',
-          vin: '1KNDJ23C8VR123456', // VIN is OK for OEM normalization
-          userQuery: 'oil pump'
+          userQuery: 'oil pump',
+          engine: 'G4FJ'
+          // VIN is NEVER included in payload
         })
       })
     );
 
-    // Verify second call was to marketplace endpoint (should NOT have VIN)
-    const marketplaceCall = mockFetch.mock.calls[1];
-    expect(marketplaceCall[0]).toContain('/amazon/search');
-
-    // Parse the URL to check parameters
-    const url = new URL(marketplaceCall[0], 'http://localhost');
-    expect(url.searchParams.has('vin')).toBe(false); // VIN should NOT be in marketplace URL
-    expect(url.searchParams.get('make')).toBe('KIA'); // Other params should be present
-    expect(url.searchParams.get('model')).toBe('SPORTAGE');
-    expect(url.searchParams.get('year')).toBe('2017');
+    // Verify the payload explicitly does NOT contain VIN
+    const requestBody = JSON.parse(mockFetch.mock.calls[0][1].body);
+    expect(requestBody).not.toHaveProperty('vin');
+    expect(JSON.stringify(requestBody)).not.toContain('1KNDJ23C8VR123456');
   });
 });
 

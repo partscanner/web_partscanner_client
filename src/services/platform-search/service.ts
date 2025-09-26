@@ -64,19 +64,35 @@ export class PlatformSearchService {
     }
 
     try {
-      // Build request payload - VIN is NEVER included for privacy
+      // Build request payload - VIN and OEM are NEVER included for privacy
       const payload: MarketplaceSearchRequest = {
         maker: vehicleInfo?.manufacturer || '',
         model: vehicleInfo?.model || '',
-        year: vehicleInfo?.year || new Date().getFullYear(),
-        subModel: vehicleInfo?.subModel || undefined,
-        engine: vehicleInfo?.engine || '',
+        year: Number(vehicleInfo?.year) || new Date().getFullYear(),
         userQuery: userQuery.trim()
       };
 
+      // Only add optional fields if they have meaningful values
+      if (vehicleInfo?.subModel?.trim()) {
+        payload.subModel = vehicleInfo.subModel.trim();
+      }
+      if (vehicleInfo?.engine?.trim()) {
+        payload.engine = vehicleInfo.engine.trim();
+      }
+
       globalAddLog?.('api', `Starting aggregated marketplace search for "${userQuery}"`, 'marketplace-aggregator', {
         vehicle: vehicleInfo ? `${vehicleInfo.manufacturer} ${vehicleInfo.model} ${vehicleInfo.year}` : 'none',
-        vinIncluded: false
+        payload: {
+          maker: payload.maker,
+          model: payload.model,
+          year: payload.year,
+          hasSubModel: !!payload.subModel,
+          hasEngine: !!payload.engine,
+          queryLength: payload.userQuery.length
+        },
+        vinIncluded: false,
+        oemIncluded: false,
+        cleanSearchDuplication: false // No client-side cleanSearch construction
       });
 
       // Single call to aggregated marketplace endpoint
@@ -149,7 +165,7 @@ export class PlatformSearchService {
     
     const onProgress = (summary: { [provider: string]: number }) => {
       // Simulate individual platform completion for existing UI compatibility
-      Object.entries(summary).forEach(([provider, count]) => {
+      Object.entries(summary).forEach(([provider]) => {
         if (selectedPlatformIds.includes(provider) || selectedPlatformIds.length === 0) {
           // Create mock results for compatibility - actual results come from searchAll
           const mockResults: PlatformSearchResult[] = [];
