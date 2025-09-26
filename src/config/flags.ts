@@ -13,6 +13,7 @@ interface FeatureFlags {
     FF_PERF_MONITORING: boolean   // Enable performance monitoring hooks
     FF_MOCK_MARKETPLACES: boolean // Use mock data for marketplace APIs
     FF_DEBUG_SEARCH: boolean      // Enable detailed search logging
+    FF_OEM_ENABLED: boolean       // Enable OEM/VIN logic (disabled by default)
 
     // Future flags can be added here
 }
@@ -33,6 +34,9 @@ function getDefaultFlags(): FeatureFlags {
 
         // Search debugging enabled in development
         FF_DEBUG_SEARCH: env.DEV,
+        
+        // OEM/VIN logic disabled by default (use cleanSearch instead)
+        FF_OEM_ENABLED: false,
     }
 }
 
@@ -59,6 +63,12 @@ function parseFeatureFlags(): FeatureFlags {
     if (env.FEATURES.includes('no-debug-search')) {
         overrides.FF_DEBUG_SEARCH = false
     }
+    if (env.FEATURES.includes('oem-enabled')) {
+        overrides.FF_OEM_ENABLED = true
+    }
+    if (env.FEATURES.includes('no-oem')) {
+        overrides.FF_OEM_ENABLED = false
+    }
 
     return { ...defaults, ...overrides }
 }
@@ -79,6 +89,7 @@ export const isA11yAuditEnabled = (): boolean => flags.FF_A11Y_AUDIT
 export const isPerfMonitoringEnabled = (): boolean => flags.FF_PERF_MONITORING
 export const isMockMarketplacesEnabled = (): boolean => flags.FF_MOCK_MARKETPLACES
 export const isSearchDebugEnabled = (): boolean => flags.FF_DEBUG_SEARCH
+export const isOEMEnabled = (): boolean => flags.FF_OEM_ENABLED
 
 /**
  * Development helper to log active flags

@@ -1,6 +1,7 @@
 // Servicios de plataformas
 import { AmazonApiService, setAmazonDebugLogger } from '../amazon';
 import { AliExpressApiService } from '../aliexpress';
+import { MadeInChinaApiService } from '../madeinchina';
 import { findOEMWithRetry } from '../oem/service';
 
 // Infra de plataformas
@@ -13,9 +14,14 @@ import {
   getVehicleImage,
 } from './helpers';
 import { buildCleanEnglishQuery } from '../../utils/searchHygiene';
-import { searchDebugLogger } from '../../utils/searchDebug';
+import { isOEMEnabled } from '../../config/flags';
+import { ENV } from '../../config/env';
+import { createLogger } from '../../utils/log';
 
 import type { Platform, PlatformSearchResult } from './types';
+
+// Component-specific logger
+const log = createLogger('PlatformSearchService');
 
 
 // Logger global inyectable desde la UI
@@ -36,7 +42,79 @@ export class PlatformSearchService {
   }
 
   /**
-   * Búsqueda “normal” por plataforma (sin OEM).
+   * Call backend normalization endpoint to get cleanSearch
+   * Backend expects query and vehicle context, returns { cleanSearch, translated, confidence }
+   */
+  private static async getCleanSearchFromBackend(
+    query: string,
+    vehicleInfo?: any
+  ): Promise<{
+    cleanSearch: string;
+    translated?: string;
+    confidence?: number;
+  }> {
+    try {
+      const requestBody = {
+        manufacturer: vehicleInfo?.manufacturer || '',
+        model: vehicleInfo?.model || '',
+        year: vehicleInfo?.year || new Date().getFullYear(),
+        engine: vehicleInfo?.engine || '',
+        vin: vehicleInfo?.vin || '',
+        userQuery: query
+      };
+
+      log.debug('Calling backend normalization endpoint', requestBody);
+
+      const response = await fetch(`${ENV.apiBase}/api/oem/extract`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(requestBody)
+      });
+
+      if (!response.ok) {
+        throw new Error(`Backend normalization failed: ${response.status}`);
+      }
+
+      const result = await response.json();
+      
+      // Backend returns cleanSearch regardless of OEM logic
+      const cleanSearch = result.cleanSearch || query;
+      
+      // Debug logging (dev only)
+      if (ENV.nodeEnv === 'development') {
+        log.debug('Backend normalization result', {
+          originalQuery: query,
+          cleanSearch,
+          translated: result.translated,
+          confidence: result.confidence
+        });
+      }
+
+      return {
+        cleanSearch,
+        translated: result.translated,
+        confidence: result.confidence
+      };
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+      log.error('Backend normalization failed, using original query', {
+        error: errorMessage,
+        query
+      });
+      
+      // Fallback to original query if backend normalization fails
+      return {
+        cleanSearch: query,
+        translated: undefined,
+        confidence: 0
+      };
+    }
+  }
+
+  /**
+   * Search platform using cleanSearch from backend normalization
    */
   static async searchInPlatform(
     platformId: string,
@@ -48,52 +126,112 @@ export class PlatformSearchService {
     const platform = this.platforms.find((p) => p.id === platformId);
     if (!platform) return [];
 
-    // AMAZON: API real
+    // Get cleanSearch from backend normalization endpoint
+    const { cleanSearch, translated } = await this.getCleanSearchFromBackend(query, vehicleInfo);
+    
+    // Debug logging for cleanSearch (dev only)
+    if (ENV.nodeEnv === 'development') {
+      log.debug(`Using cleanSearch for ${platformId}`, {
+        originalQuery: query,
+        cleanSearch,
+        translated,
+        platformId
+      });
+    }
+
+    // AMAZON: API real - use cleanSearch
     if (platformId === 'amazon') {
-      const results = await this.searchRealAmazon(query, vehicleInfo);
+      const results = await this.searchRealAmazon(cleanSearch, vehicleInfo);
 
       if (results.length === 0 && vehicleInfo) {
         globalAddLog?.('api', 'Amazon: No results, trying fallback with vehicle info', 'amazon', {
           originalQuery: query,
+          cleanSearch,
           vehicleInfo,
         });
 
-        const fallbackQuery = buildFallbackQuery(query, vehicleInfo);
+        const fallbackQuery = buildFallbackQuery(cleanSearch, vehicleInfo);
         await new Promise((r) => setTimeout(r, 3000));
         return await this.searchRealAmazon(fallbackQuery, vehicleInfo);
       }
 
-      return results;
-    }
-
-    // ALIEXPRESS: API real
-    if (platformId === 'aliexpress') {
-      const results = await this.searchRealAliExpress(query, vehicleInfo);
-
-      if (results.length === 0 && vehicleInfo) {
-        globalAddLog?.('api', 'AliExpress: No results, trying fallback with vehicle info', 'aliexpress', {
-          originalQuery: query,
-          vehicleInfo,
-        });
-
-        const fallbackQuery = buildFallbackQuery(query, vehicleInfo);
-        await new Promise((r) => setTimeout(r, 3000));
-        return await this.searchRealAliExpress(fallbackQuery, vehicleInfo);
+      // Debug log first 2 URLs from results (dev only)
+      if (ENV.nodeEnv === 'development' && results.length > 0) {
+        const sampleUrls = results.slice(0, 2).map(r => r.link).filter(Boolean);
+        log.debug(`Amazon results - count: ${results.length}, sample URLs:`, sampleUrls);
       }
 
       return results;
     }
 
-    // EBAY / TEMU / otros (mock)
-    const enhancedQuery = buildEnhancedQuery(query, vehicleInfo);
+    // ALIEXPRESS: API real - use cleanSearch
+    if (platformId === 'aliexpress') {
+      const results = await this.searchRealAliExpress(cleanSearch, vehicleInfo);
+
+      if (results.length === 0 && vehicleInfo) {
+        globalAddLog?.('api', 'AliExpress: No results, trying fallback with vehicle info', 'aliexpress', {
+          originalQuery: query,
+          cleanSearch,
+          vehicleInfo,
+        });
+
+        const fallbackQuery = buildFallbackQuery(cleanSearch, vehicleInfo);
+        await new Promise((r) => setTimeout(r, 3000));
+        return await this.searchRealAliExpress(fallbackQuery, vehicleInfo);
+      }
+
+      // Debug log first 2 URLs from results (dev only)
+      if (ENV.nodeEnv === 'development' && results.length > 0) {
+        const sampleUrls = results.slice(0, 2).map(r => r.link).filter(Boolean);
+        log.debug(`AliExpress results - count: ${results.length}, sample URLs:`, sampleUrls);
+      }
+
+      return results;
+    }
+
+    // MADE-IN-CHINA: API real - use cleanSearch
+    if (platformId === 'madeinchina') {
+      const results = await this.searchRealMadeInChina(cleanSearch, vehicleInfo);
+
+      if (results.length === 0 && vehicleInfo) {
+        globalAddLog?.('api', 'Made-in-China: No results, trying fallback with vehicle info', 'madeinchina', {
+          originalQuery: query,
+          cleanSearch,
+          vehicleInfo,
+        });
+
+        const fallbackQuery = buildFallbackQuery(cleanSearch, vehicleInfo);
+        await new Promise((r) => setTimeout(r, 3000));
+        return await this.searchRealMadeInChina(fallbackQuery, vehicleInfo);
+      }
+
+      // Debug log first 2 URLs from results (dev only)
+      if (ENV.nodeEnv === 'development' && results.length > 0) {
+        const sampleUrls = results.slice(0, 2).map(r => r.link).filter(Boolean);
+        log.debug(`Made-in-China results - count: ${results.length}, sample URLs:`, sampleUrls);
+      }
+
+      return results;
+    }
+
+    // EBAY / TEMU / otros - use cleanSearch instead of enhancedQuery  
+    const enhancedQuery = buildEnhancedQuery(cleanSearch, vehicleInfo);
     await new Promise((r) => setTimeout(r, platform.searchDelay));
 
     const base = getBaseResultsForQuery(enhancedQuery, vehicleInfo);
-    return platformizeResults(platform, base, enhancedQuery);
+    const results = platformizeResults(platform, base, enhancedQuery);
+    
+    // Debug log for mock platforms (dev only)
+    if (ENV.nodeEnv === 'development' && results.length > 0) {
+      const sampleUrls = results.slice(0, 2).map(r => r.link).filter(Boolean);
+      log.debug(`${platform.name} (mock) results - count: ${results.length}, sample URLs:`, sampleUrls);
+    }
+    
+    return results;
   }
 
   /**
-   * Búsqueda con ayuda OEM.
+   * Search with optional OEM enhancement (controlled by FF_OEM_ENABLED)
    */
   static async searchWithOEMEnhancement(
     platformId: string,
@@ -103,6 +241,12 @@ export class PlatformSearchService {
     if (!query?.trim()) return [];
 
     try {
+      // If OEM is disabled, just use cleanSearch from backend normalization
+      if (!isOEMEnabled()) {
+        log.debug('OEM disabled by feature flag, using cleanSearch only', { query, platformId });
+        return this.searchInPlatform(platformId, query, vehicleInfo);
+      }
+
       // Build clean English search query for better OEM results
       let searchQuery = buildCleanEnglishQuery(query, vehicleInfo, false); // Don't add 'genuine' for OEM search
 
@@ -144,6 +288,8 @@ export class PlatformSearchService {
           oemResults = await this.searchRealAmazon(oemResult.partNumber, vehicleInfo);
         } else if (platformId === 'aliexpress') {
           oemResults = await this.searchRealAliExpress(oemResult.partNumber, vehicleInfo);
+        } else if (platformId === 'madeinchina') {
+          oemResults = await this.searchRealMadeInChina(oemResult.partNumber, vehicleInfo);
         } else {
           oemResults = await this.searchInPlatform(platformId, oemResult.partNumber, vehicleInfo);
         }
@@ -172,6 +318,8 @@ export class PlatformSearchService {
           cleanResults = await this.searchRealAmazon(oemResult.cleanSearch, vehicleInfo);
         } else if (platformId === 'aliexpress') {
           cleanResults = await this.searchRealAliExpress(oemResult.cleanSearch, vehicleInfo);
+        } else if (platformId === 'madeinchina') {
+          cleanResults = await this.searchRealMadeInChina(oemResult.cleanSearch, vehicleInfo);
         } else {
           cleanResults = await this.searchInPlatform(platformId, oemResult.cleanSearch, vehicleInfo);
         }
@@ -204,6 +352,8 @@ export class PlatformSearchService {
         fallbackResults = await this.searchRealAmazon(fallbackQuery, vehicleInfo);
       } else if (platformId === 'aliexpress') {
         fallbackResults = await this.searchRealAliExpress(fallbackQuery, vehicleInfo);
+      } else if (platformId === 'madeinchina') {
+        fallbackResults = await this.searchRealMadeInChina(fallbackQuery, vehicleInfo);
       } else {
         fallbackResults = await this.searchInPlatform(platformId, fallbackQuery, vehicleInfo);
       }
@@ -268,6 +418,20 @@ export class PlatformSearchService {
       return results.slice(0, 6);
     } catch (err) {
       console.error('Error searching real AliExpress:', err);
+      return [];
+    }
+  }
+
+  private static async searchRealMadeInChina(
+    query: string,
+    vehicleInfo?: any
+  ): Promise<PlatformSearchResult[]> {
+    try {
+      const results = await MadeInChinaApiService.searchCarParts(query, vehicleInfo);
+      if (!results?.length) return [];
+      return results.slice(0, 6);
+    } catch (err) {
+      console.error('Error searching real Made-in-China:', err);
       return [];
     }
   }

@@ -18,6 +18,10 @@ const getPlatformBadgeStyle = (platform: string | null | undefined) => {
     return 'bg-blue-500 text-white';
   } else if (platformLower.includes('temu')) {
     return 'bg-green-500 text-white';
+  } else if (platformLower.includes('aliexpress')) {
+    return 'bg-red-500 text-white';
+  } else if (platformLower.includes('madeinchina')) {
+    return 'bg-yellow-600 text-white';
   }
   return 'bg-gray-500 text-white';
 };

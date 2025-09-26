@@ -37,6 +37,15 @@ export const PLATFORMS: Platform[] = [
     isActive: true,
     searchDelay: 1600,
   },
+  {
+    id: 'madeinchina',
+    name: 'Made-in-China',
+    logo: '🏭', // factory, made in china
+    description: 'פלטפורמת ייצור סינית עם חלקי רכב איכותיים במחירי יצרן',
+    baseUrl: 'https://www.made-in-china.com',
+    isActive: true,
+    searchDelay: 1700,
+  },
 ];
 
 export function getPlatforms(): Platform[] {
