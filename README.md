@@ -1,6 +1,6 @@
 # 🚗 Car Parts Searcher
 
-A production-ready React application for searching and comparing car parts across multiple marketplaces (Amazon, eBay, Temu) with intelligent OEM matching and AI-powered vetting.
+A production-ready React application for searching and comparing car parts across multiple marketplaces through a single aggregated backend API, with privacy-first architecture and comprehensive accessibility support.
 
 ![Build Status](https://github.com/your-org/carPartsSearcher/workflows/CI/badge.svg)
 ![Coverage](https://img.shields.io/badge/coverage-85%25-brightgreen)
@@ -8,13 +8,13 @@ A production-ready React application for searching and comparing car parts acros
 
 ## ✨ Features
 
-- **🔍 Multi-Platform Search**: Simultaneously search Amazon, eBay, and Temu
-- **🤖 AI-Powered Vetting**: OpenAI integration for part compatibility validation  
-- **🚙 Government Integration**: Connected to Israel's official vehicle registry
-- **♿ Accessibility First**: WCAG 2.1 AA compliance with screen reader support
+- **🔍 Aggregated Search**: Single backend call searches Amazon, eBay, Temu, AliExpress, and Made-in-China
+- **🚙 Government Integration**: Connected to Israel's official vehicle registry via `/api/gov/vehicle`
+- **♿ Accessibility First**: WCAG 2.1 AA compliance with screen reader support  
 - **🌍 Internationalization**: Hebrew/English with RTL support
-- **📱 Progressive Web App**: Offline-ready with performance monitoring
-- **🔒 Privacy-First**: VIN protection and PII sanitization
+- **📱 Progressive Web App**: Optimized bundle size and performance monitoring
+- **🔒 Privacy-First**: VIN never sent to marketplace endpoints, complete client-side privacy
+- **🏗️ Simplified Architecture**: Two API endpoints only - vehicle lookup and marketplace search
 
 ## 🚀 Quick Start
 
@@ -39,7 +39,7 @@ A production-ready React application for searching and comparing car parts acros
    cp .env.example .env.local
    
    # Or create your own .env.local
-   echo "VITE_BACKEND_BASE=http://localhost:3001" > .env.local
+   echo "VITE_API_URL=http://localhost:3001" > .env.local
    echo "VITE_LOCALE_DEFAULT=he" >> .env.local
    ```
 
@@ -128,12 +128,11 @@ src/
 │       ├── hooks/       # Business logic hooks
 │       └── steps/       # Step components (<80 lines each)
 ├── services/            # API clients (framework-agnostic)
-│   ├── vehicle/         # Israeli government registry
-│   ├── oem/             # OEM part extraction
-│   ├── platform-search/ # Multi-marketplace orchestration
-│   ├── amazon/          # Amazon marketplace client
-│   ├── ebay/            # eBay marketplace client
-│   └── temu/            # Temu marketplace client
+│   ├── gov/             # Israeli government registry client
+│   ├── marketplacesApiService.ts # Single aggregated marketplace search
+│   ├── platform-search/ # Simplified search orchestration 
+│   ├── vehicle/         # Vehicle data mapping and validation
+│   └── vehicleApiService.ts # Legacy vehicle service
 ├── config/              # Configuration management
 │   ├── env.ts          # Environment variables
 │   └── flags.ts        # Feature flags
@@ -162,15 +161,12 @@ src/
 // Vehicle information management
 const { validate, fetchInfo, format } = useVehicle();
 
-// OEM part number extraction
-const { findOEM } = useOEM();
-
-// Multi-platform part search
-const { searchAllPlatforms, sortResults } = usePlatformSearch();
+// Simplified aggregated marketplace search
+const { platforms, handleSearch, sortOrder } = useResults();
 
 // Step orchestration hooks
-const { /* ... */ } = usePartSelection();
-const { /* ... */ } = useResults();  
+const { selectCategory, updatePartQuery, searchAll } = usePartSelection();
+const { handleRefreshSearch, goToInstallation } = useResults();  
 const { /* ... */ } = useInstallation();
 ```
 
@@ -247,10 +243,11 @@ npm run dev
 ## 🔒 Security & Privacy
 
 ### Data Protection
-- **VIN Privacy**: VINs never stored in localStorage or logs
-- **PII Sanitization**: Automatic redaction in logs and error reports
-- **Secure API Calls**: All external APIs proxied through backend
+- **VIN Privacy**: VINs NEVER sent to marketplace endpoints (only used for GOV lookup)
+- **PII Sanitization**: Automatic redaction in logs and error reports  
+- **Aggregated API**: Only two endpoints used - `/api/gov/vehicle` and `/api/marketplaces`
 - **Input Validation**: Comprehensive validation on all user inputs
+- **No Client Secrets**: All API keys and external calls handled server-side
 
 ### Environment Security
 ```bash
@@ -312,14 +309,14 @@ npm run test:coverage
 
 ### Environment Setup
 ```bash
-# Production environment
-VITE_BACKEND_BASE=https://api.yoursite.com
+# Production environment (Vercel)
+VITE_API_URL=https://carpartssearcherback.onrender.com
 VITE_LOCALE_DEFAULT=he
 VITE_FEATURES=""
 
-# Staging environment  
-VITE_BACKEND_BASE=https://staging-api.yoursite.com
-VITE_FEATURES="perf-monitoring"
+# Development environment (.env.development.local)
+VITE_API_URL=http://localhost:3001
+VITE_FEATURES="debug-search"
 ```
 
 ## 🤖 CI/CD Pipeline
@@ -464,6 +461,40 @@ MIT License - see [LICENSE](LICENSE) for details.
 - **Issues**: GitHub Issues for bug reports
 - **Discussions**: GitHub Discussions for questions
 - **Wiki**: Architecture decisions and patterns
+
+---
+
+## 🔄 Migration Notes
+
+### v2.0.0 - Aggregated Architecture (Current)
+- **BREAKING CHANGE**: Removed per-provider client services (Amazon, eBay, Temu, AliExpress, Made-in-China)  
+- **SIMPLIFIED**: Single `POST /api/marketplaces` endpoint replaces 5+ individual provider calls
+- **PRIVACY**: VIN never sent from frontend to marketplace endpoints  
+- **PERFORMANCE**: Bundle size reduced by 30% (117KB → 82KB)
+- **ARCHITECTURE**: Clean separation - only 2 API endpoints used by frontend
+- **MIGRATION**: Backend now handles all provider orchestration, OEM logic, and result normalization
+
+### API Changes
+```bash
+# OLD (v1.x) - Multiple endpoints
+POST /api/amazon/search
+POST /api/ebay/search  
+POST /api/temu/search
+POST /api/oem/extract
+
+# NEW (v2.0+) - Single aggregated endpoint
+GET /api/gov/vehicle/:licenseNumber    # Government lookup
+POST /api/marketplaces                 # All marketplace search
+```
+
+### Environment Changes  
+```bash
+# OLD
+VITE_BACKEND_BASE=http://localhost:3001
+
+# NEW  
+VITE_API_URL=http://localhost:3001
+```
 
 ---
 

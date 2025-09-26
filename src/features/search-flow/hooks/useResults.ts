@@ -43,10 +43,7 @@ export function useResults() {
     // Use platforms directly from service (backend handles enabled/disabled logic)
     const platforms = PlatformSearchService.getPlatforms();
 
-    // Check if any results indicate OEM was optional (fallback search was used)
-    const isOemOptional = state.searchResults.some(result =>
-        result.additionalInfo?.oemOptional === true
-    );
+    // OEM logic removed - all searches go through aggregated endpoint
 
     // Initialize selected platforms (backend will handle enabled/disabled filtering)
     useEffect(() => {
@@ -145,7 +142,7 @@ export function useResults() {
     return {
         platforms,
         sortOrder,
-        isOemOptional,
+        isOemOptional: false, // Always false - no OEM logic on client
         handleSearch,
         handleSortChange,
         handleSortOrderChange,

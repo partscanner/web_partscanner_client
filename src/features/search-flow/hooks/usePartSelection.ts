@@ -1,13 +1,12 @@
 import { useCallback, useEffect } from 'react';
 import { useSearchContext } from '../context/SearchProvider';
-import { usePlatformSearch } from './usePlatformSearch';
+import { PlatformSearchService } from '../../../services/platform-search/service';
 import { PlatformSearchResult } from '../../../services/platform-search/types';
 import { partCategories } from '../constants/categories';
 import { useDebouncedCallback } from '../../../utils/debounce';
 
 export function usePartSelection() {
     const { state, dispatch } = useSearchContext();
-    const { searchAllPlatforms } = usePlatformSearch();
 
     // Guard: if no vehicle info, navigate back to vehicle input
     useEffect(() => {
@@ -63,48 +62,41 @@ export function usePartSelection() {
         });
 
         try {
-            // Platform search completion callback
-            const onPlatformComplete = (platformId: string, results: PlatformSearchResult[]) => {
-                dispatch({
-                    type: 'PATCH_PROGRESS',
-                    platformId,
-                    patch: { isSearching: false, isComplete: true, resultsCount: results.length }
+            // Progress callback for UI updates
+            const onProgress = (summary: { [provider: string]: number }) => {
+                // Update progress for each provider
+                Object.entries(summary).forEach(([providerId, count]) => {
+                    dispatch({
+                        type: 'PATCH_PROGRESS',
+                        platformId: providerId,
+                        patch: { isSearching: false, isComplete: true, resultsCount: count }
+                    });
                 });
-
-                // Add results incrementally
-                if (results.length > 0) {
-                    dispatch({ type: 'SET_RESULTS', results: [...searchResults, ...results] });
-                }
             };
 
-            // Execute search across all selected platforms with OEM enhancement
-            const allResults = await searchAllPlatforms(
-                selectedPlatforms,
+            // NEW: Single call to aggregated marketplace search
+            // Backend handles all provider orchestration and OEM logic
+            const allResults = await PlatformSearchService.searchAll(
                 partQuery,
                 vehicleInfo,
-                onPlatformComplete,
-                true // useOEMEnhancement
+                onProgress
             );
 
             // Set final results
             dispatch({ type: 'SET_RESULTS', results: allResults });
 
         } catch (error) {
-            console.error('Search error:', error);
-
-            // Handle specific error cases
-            if (error instanceof Error && error.message === "NO_OEM_FOUND") {
-                dispatch({ type: 'OEM_NOT_FOUND' });
-            } else {
-                dispatch({
-                    type: 'SET_ERROR',
-                    message: 'Search failed. Please try again.'
-                });
-            }
+            console.error('Marketplace search error:', error);
+            
+            const errorMessage = error instanceof Error ? error.message : 'Search failed';
+            dispatch({
+                type: 'SET_ERROR',
+                message: 'No results found for this query. Please try a different part name or check your vehicle information.'
+            });
         } finally {
             dispatch({ type: 'SET_LOADING', value: false });
         }
-    }, [state, dispatch, searchAllPlatforms]);
+    }, [state, dispatch]);
 
     // Debounced search function for user interactions
     const searchAll = useDebouncedCallback(executeSearch, 300, [executeSearch]);

@@ -239,34 +239,48 @@ describe('E2E CleanSearch Flow', () => {
     consoleSpy.mockRestore();
   });
 
-  it('should disable OEM logic when FF_OEM_ENABLED is false', async () => {
-    // Mock feature flag as disabled
-    vi.doMock('../../config/flags', () => ({
-      isOEMEnabled: () => false
-    }));
-
-    const { PlatformSearchService: MockedService } = await import('../services/platform-search/service');
-
-    // Mock cleanSearch response
+  it('should work with simplified aggregated search flow', async () => {
+    // Mock aggregated marketplace response
     mockFetch.mockResolvedValueOnce({
       ok: true,
       json: () => Promise.resolve({
-        cleanSearch: 'simple clean query',
-        confidence: 0.0
+        cleanSearch: 'KIA SPORTAGE 2017 test query',
+        results: {
+          amazon: [{ title: 'Test Product', url: 'https://amazon.com/test', source: 'amazon' }],
+          ebay: [],
+          temu: [],
+          aliexpress: [],
+          madeinchina: []
+        }
       })
     });
 
-    const results = await MockedService.searchWithOEMEnhancement(
-      'amazon',
+    // Test the simplified aggregated search
+    const results = await PlatformSearchService.searchAll(
       'test query',
-      { manufacturer: 'KIA' }
+      { manufacturer: 'KIA', model: 'SPORTAGE', year: 2017 }
     );
 
-    // Should skip OEM enhancement and go straight to cleanSearch
+    // Should call only the aggregated endpoint
+    expect(mockFetch).toHaveBeenCalledTimes(1);
     expect(mockFetch).toHaveBeenCalledWith(
-      expect.stringContaining('/api/oem/extract'),
-      expect.any(Object)
+      `${ENV.apiBase}/api/marketplaces`,
+      expect.objectContaining({
+        method: 'POST',
+        body: JSON.stringify({
+          maker: 'KIA',
+          model: 'SPORTAGE', 
+          year: 2017,
+          subModel: undefined,
+          engine: '',
+          userQuery: 'test query'
+          // VIN is NEVER included
+        })
+      })
     );
+
+    expect(results).toHaveLength(1);
+    expect(results[0].source).toBe('amazon');
   });
 
   it('should NOT send VIN to marketplace endpoints', async () => {

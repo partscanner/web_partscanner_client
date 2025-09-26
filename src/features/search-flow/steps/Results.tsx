@@ -9,7 +9,7 @@ import ResultsControls from '../components/ResultsControls';
 import ResultList from '../components/ResultList';
 import LoadingState from '../components/LoadingState';
 import EmptyState from '../components/EmptyState';
-import OemOptionalNotice from '../components/OemOptionalNotice';
+// OemOptionalNotice removed - no client-side OEM logic
 
 export default function Results() {
   const { t } = useTranslation();
@@ -64,8 +64,7 @@ export default function Results() {
           onRefresh={handleRefreshSearch}
         />
 
-        {/* Show OEM optional notice when fallback search was used */}
-        <OemOptionalNotice show={isOemOptional} />
+        {/* OEM notice removed - all searches use aggregated backend endpoint */}
 
         {renderContent()}
       </div>

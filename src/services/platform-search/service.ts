@@ -1,39 +1,16 @@
-// Simplified marketplace search service - single backend aggregator
+// Simplified platform search service using aggregated marketplace API
 import { getPlatforms } from './platforms';
 import { getVehicleImage } from './helpers';
+import { MarketplacesApiService, MarketItem, MarketSearchResponse, MarketplaceSearchRequest } from '../marketplacesApiService';
 import { ENV } from '../../config/env';
 import { createLogger } from '../../utils/log';
-import { fetchWithBackoff } from '../../utils/backoffFetch';
 
 import type { Platform, PlatformSearchResult } from './types';
 
 // Component-specific logger
 const log = createLogger('PlatformSearchService');
 
-// Types for the new aggregated marketplace API
-interface MarketplaceSearchRequest {
-  maker: string;
-  model: string;
-  year: number;
-  subModel?: string;
-  engine?: string;
-  userQuery: string;
-  // VIN is NEVER included for privacy
-}
-
-interface MarketplaceSearchResponse {
-  cleanSearch: string;
-  translated?: string;
-  results: {
-    amazon: PlatformSearchResult[];
-    ebay: PlatformSearchResult[];
-    temu: PlatformSearchResult[];
-    aliexpress: PlatformSearchResult[];
-    madeinchina: PlatformSearchResult[];
-  };
-}
-
-// Logger global inyectable desde la UI
+// Logger global injectable from UI
 let globalAddLog: ((type: any, message: string, platform?: string, data?: any) => void) | null = null;
 
 export const setPlatformDebugLogger = (
@@ -41,6 +18,29 @@ export const setPlatformDebugLogger = (
 ) => {
   globalAddLog = addLog;
 };
+
+/**
+ * Convert MarketItem to legacy PlatformSearchResult for UI compatibility
+ */
+function convertMarketItemToSearchResult(item: MarketItem): PlatformSearchResult {
+  return {
+    title: item.title,
+    priceValue: item.priceValue || (typeof item.price === 'number' ? item.price : null),
+    currency: item.currency || 'USD',
+    image: item.image || null,
+    link: item.url, // Use url as link for navigation
+    source: item.source,
+    priceDisplay: item.priceDisplay || (item.price ? String(item.price) : null),
+    sellerName: item.sellerName || null,
+    sellerRating: item.sellerRating || null,
+    condition: item.condition || null,
+    shippingCost: item.shippingCost || null,
+    deliveryEstimate: item.deliveryEstimate || null,
+    isMatch: true, // Assume backend vetting is correct
+    confidence: 1.0, // Backend handles confidence
+    matchedOEM: null // OEM logic is server-side only
+  };
+}
 
 export class PlatformSearchService {
   private static platforms: Platform[] = getPlatforms();
@@ -50,8 +50,8 @@ export class PlatformSearchService {
   }
 
   /**
-   * NEW: Single aggregated marketplace search through POST /api/marketplaces
-   * Replaces all individual provider calls with one backend request
+   * Single aggregated marketplace search 
+   * Replaces all individual provider orchestration with one backend call
    */
   static async searchAll(
     userQuery: string,
@@ -65,7 +65,7 @@ export class PlatformSearchService {
 
     try {
       // Build request payload - VIN is NEVER included for privacy
-      const requestPayload: MarketplaceSearchRequest = {
+      const payload: MarketplaceSearchRequest = {
         maker: vehicleInfo?.manufacturer || '',
         model: vehicleInfo?.model || '',
         year: vehicleInfo?.year || new Date().getFullYear(),
@@ -74,79 +74,42 @@ export class PlatformSearchService {
         userQuery: userQuery.trim()
       };
 
-      log.debug('Calling aggregated marketplace search', {
-        ...requestPayload,
-        // Explicitly log that VIN is not included
+      globalAddLog?.('api', `Starting aggregated marketplace search for "${userQuery}"`, 'marketplace-aggregator', {
+        vehicle: vehicleInfo ? `${vehicleInfo.manufacturer} ${vehicleInfo.model} ${vehicleInfo.year}` : 'none',
         vinIncluded: false
       });
 
-      globalAddLog?.('api', `Starting marketplace search for "${userQuery}"`, 'marketplace-aggregator', {
-        vehicleInfo: vehicleInfo ? `${vehicleInfo.manufacturer} ${vehicleInfo.model} ${vehicleInfo.year}` : 'none'
-      });
-
-      // Call the single aggregated endpoint
-      const response = await fetchWithBackoff(
-        `${ENV.apiBase}/api/marketplaces`,
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify(requestPayload)
-        },
-        { maxRetries: 3, baseDelayMs: 1000, timeoutMs: 30000 }
-      );
-
-      if (!response.ok) {
-        const errorText = await response.text().catch(() => 'Unknown error');
-        throw new Error(`Marketplace search failed: ${response.status} ${response.statusText} - ${errorText}`);
-      }
-
-      const data: MarketplaceSearchResponse = await response.json();
+      // Single call to aggregated marketplace endpoint
+      const response: MarketSearchResponse = await MarketplacesApiService.searchMarketplaces(payload);
       
-      // Debug logging for cleanSearch (development only)
-      if (ENV.nodeEnv === 'development') {
-        log.debug('Backend marketplace response', {
-          cleanSearch: data.cleanSearch,
-          translated: data.translated,
-          providerCounts: Object.entries(data.results).reduce((acc, [provider, results]) => {
-            acc[provider] = results.length;
-            return acc;
-          }, {} as Record<string, number>)
-        });
-      }
-
-      // Flatten results from all providers into single array
+      // Convert to flat array and track progress
       const allResults: PlatformSearchResult[] = [];
       const providerSummary: { [provider: string]: number } = {};
 
-      Object.entries(data.results).forEach(([provider, results]) => {
-        if (Array.isArray(results)) {
-          // Ensure each result has the correct source and URL
-          const normalizedResults = results.map(result => ({
-            ...result,
-            source: provider,
-            // Prioritize 'url' field over 'link' for consistency
-            link: result.url || result.link
-          })).filter(result => result.link); // Only include results with valid URLs
-          
-          allResults.push(...normalizedResults);
-          providerSummary[provider] = normalizedResults.length;
+      // Process results from each provider
+      Object.entries(response.results).forEach(([provider, items]) => {
+        if (Array.isArray(items) && items.length > 0) {
+          const convertedResults = items.map(convertMarketItemToSearchResult);
+          allResults.push(...convertedResults);
+          providerSummary[provider] = items.length;
           
           // Debug logging per provider (development only)
-          if (ENV.nodeEnv === 'development' && normalizedResults.length > 0) {
-            const sampleUrls = normalizedResults.slice(0, 2).map(r => r.link).filter(Boolean);
-            console.log(`[FE] provider=${provider} items=${normalizedResults.length} url0=${sampleUrls[0] || 'none'} url1=${sampleUrls[1] || 'none'}`);
+          if (ENV.nodeEnv === 'development') {
+            const sampleUrls = items.slice(0, 2).map(item => item.url).filter(Boolean);
+            console.log(`[FE] provider=${provider} items=${items.length} url0=${sampleUrls[0] || 'none'} url1=${sampleUrls[1] || 'none'}`);
           }
+        } else {
+          providerSummary[provider] = 0;
         }
       });
 
-      // Notify progress callback if provided (useful for UI updates)
+      // Notify progress callback if provided
       onProgress?.(providerSummary);
 
-      globalAddLog?.('success', `Found ${allResults.length} total results from ${Object.keys(providerSummary).length} providers`, 'marketplace-aggregator', {
-        cleanSearch: data.cleanSearch,
-        providerCounts: providerSummary
+      globalAddLog?.('success', `Found ${allResults.length} total results from aggregated search`, 'marketplace-aggregator', {
+        cleanSearch: response.cleanSearch,
+        providerCounts: providerSummary,
+        translated: response.translated
       });
 
       return allResults;
@@ -160,7 +123,7 @@ export class PlatformSearchService {
           manufacturer: vehicleInfo.manufacturer,
           model: vehicleInfo.model,
           year: vehicleInfo.year,
-          // VIN is not logged for privacy
+          // VIN is never logged for privacy
           vinPresent: !!vehicleInfo.vin
         } : null
       });
@@ -172,8 +135,8 @@ export class PlatformSearchService {
   }
 
   /**
-   * Legacy compatibility methods for existing components
-   * These delegate to the new searchAll method
+   * Legacy compatibility method for existing components
+   * Delegates to the new aggregated search
    */
   static async searchAllPlatforms(
     selectedPlatformIds: string[],
@@ -181,20 +144,16 @@ export class PlatformSearchService {
     vehicleInfo?: any,
     onPlatformComplete?: (platformId: string, results: PlatformSearchResult[]) => void
   ): Promise<PlatformSearchResult[]> {
-    // The new backend handles all providers, so we ignore selectedPlatformIds
+    // Backend handles all provider selection, so we ignore selectedPlatformIds
     // and let the backend determine which providers are enabled
     
     const onProgress = (summary: { [provider: string]: number }) => {
       // Simulate individual platform completion for existing UI compatibility
       Object.entries(summary).forEach(([provider, count]) => {
-        if (selectedPlatformIds.includes(provider)) {
-          // Create fake results array for compatibility
-          const fakeResults = Array(count).fill(null).map((_, index) => ({
-            title: `Result ${index + 1}`,
-            source: provider,
-            link: `https://${provider}.com/result${index + 1}`
-          } as PlatformSearchResult));
-          onPlatformComplete?.(provider, fakeResults);
+        if (selectedPlatformIds.includes(provider) || selectedPlatformIds.length === 0) {
+          // Create mock results for compatibility - actual results come from searchAll
+          const mockResults: PlatformSearchResult[] = [];
+          onPlatformComplete?.(provider, mockResults);
         }
       });
     };
