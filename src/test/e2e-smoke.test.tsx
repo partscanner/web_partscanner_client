@@ -31,50 +31,45 @@ describe('E2E CleanSearch Flow', () => {
     mockFetch.mockReset();
   });
 
-  it('should use cleanSearch from backend normalization for all providers', async () => {
-    // Mock backend normalization response
-    const mockCleanSearchResponse = {
-      cleanSearch: 'KIA SPORTAGE 2017 oil pump G4FJ genuine OEM',
+  it('should use NEW aggregated marketplace search through POST /api/marketplaces', async () => {
+    // Mock the NEW aggregated marketplace response
+    const mockMarketplaceResponse = {
+      cleanSearch: 'KIA SPORTAGE 2017 oil pump G4FJ',
       translated: 'משאבת שמן - oil pump',
-      confidence: 0.85
+      results: {
+        amazon: [
+          {
+            title: 'KIA Sportage Oil Pump OEM',
+            priceValue: 250,
+            url: 'https://amazon.com/kia-sportage-oil-pump/dp/B001',
+            source: 'amazon'
+          }
+        ],
+        ebay: [
+          {
+            title: 'Sportage Oil Pump Compatible',
+            priceValue: 180,
+            url: 'https://ebay.com/itm/sportage-oil-pump-123',
+            source: 'ebay'
+          }
+        ],
+        temu: [],
+        aliexpress: [],
+        madeinchina: [
+          {
+            title: 'Sportage Oil Pump Genuine Part',
+            priceValue: 160,
+            url: 'https://made-in-china.com/oil-pump-sportage-456',
+            source: 'madeinchina'
+          }
+        ]
+      }
     };
 
     mockFetch.mockResolvedValueOnce({
       ok: true,
-      json: () => Promise.resolve(mockCleanSearchResponse)
+      json: () => Promise.resolve(mockMarketplaceResponse)
     });
-
-    // Mock provider search responses with URLs
-    const mockAmazonResponse = [
-      {
-        title: 'KIA Sportage Oil Pump OEM',
-        priceValue: 250,
-        link: 'https://amazon.com/kia-sportage-oil-pump/dp/B001',
-        source: 'amazon'
-      }
-    ];
-
-    const mockMadeInChinaResponse = [
-      {
-        title: 'Sportage Oil Pump Genuine Part',
-        priceValue: 180,
-        link: 'https://made-in-china.com/oil-pump-sportage-123',
-        source: 'madeinchina'
-      }
-    ];
-
-    // Mock provider service calls
-    vi.doMock('../services/amazon', () => ({
-      AmazonApiService: {
-        searchCarParts: vi.fn().mockResolvedValue(mockAmazonResponse)
-      }
-    }));
-
-    vi.doMock('../services/madeinchina', () => ({
-      MadeInChinaApiService: {
-        searchCarParts: vi.fn().mockResolvedValue(mockMadeInChinaResponse)
-      }
-    }));
 
     const vehicleInfo = {
       manufacturer: 'KIA',
@@ -83,41 +78,57 @@ describe('E2E CleanSearch Flow', () => {
       engine: 'G4FJ'
     };
 
-    // Test the flow
-    const results = await PlatformSearchService.searchInPlatform(
-      'amazon',
+    // Test the NEW aggregated search
+    const results = await PlatformSearchService.searchAll(
       'oil pump',
       vehicleInfo
     );
 
-    // Verify backend normalization was called
+    // Verify single call to aggregated marketplace endpoint
     expect(mockFetch).toHaveBeenCalledWith(
-      `${ENV.apiBase}/api/oem/extract`,
+      `${ENV.apiBase}/api/marketplaces`,
       expect.objectContaining({
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          manufacturer: 'KIA',
+          maker: 'KIA',
           model: 'SPORTAGE',
           year: 2017,
+          subModel: undefined,
           engine: 'G4FJ',
-          vin: '',
           userQuery: 'oil pump'
+          // VIN is NEVER included
         })
       })
     );
 
-    // Verify results have URLs
-    expect(results).toHaveLength(1);
+    // Verify aggregated results from all providers
+    expect(results).toHaveLength(3); // Amazon + eBay + Made-in-China
+    expect(results[0].source).toBe('amazon');
     expect(results[0].link).toBe('https://amazon.com/kia-sportage-oil-pump/dp/B001');
+    expect(results[1].source).toBe('ebay');
+    expect(results[2].source).toBe('madeinchina');
   });
 
-  it('should handle Hebrew input and return translated cleanSearch', async () => {
-    // Mock Hebrew input normalization
+  it('should handle Hebrew input through aggregated marketplace endpoint', async () => {
+    // Mock Hebrew input through NEW aggregated endpoint
     const mockHebrewResponse = {
-      cleanSearch: 'KIA SPORTAGE 2017 oil pump genuine',
+      cleanSearch: 'KIA SPORTAGE 2017 oil pump',
       translated: 'משאבת שמן - oil pump',
-      confidence: 0.90
+      results: {
+        amazon: [],
+        ebay: [],
+        temu: [],
+        aliexpress: [],
+        madeinchina: [
+          {
+            title: 'משאבת שמן ספורטאז' כללי',
+            priceValue: 150,
+            url: 'https://made-in-china.com/oil-pump-hebrew-789',
+            source: 'madeinchina'
+          }
+        ]
+      }
     };
 
     mockFetch.mockResolvedValueOnce({
@@ -131,27 +142,31 @@ describe('E2E CleanSearch Flow', () => {
       year: 2017
     };
 
-    // Test with Hebrew input
-    await PlatformSearchService.searchInPlatform(
-      'madeinchina',
+    // Test with Hebrew input through NEW aggregated search
+    const results = await PlatformSearchService.searchAll(
       'משאבת שמן', // Hebrew for "oil pump"
       vehicleInfo
     );
 
-    // Verify backend was called with Hebrew input
+    // Verify aggregated marketplace endpoint was called with Hebrew input
     expect(mockFetch).toHaveBeenCalledWith(
-      `${ENV.apiBase}/api/oem/extract`,
+      `${ENV.apiBase}/api/marketplaces`,
       expect.objectContaining({
         body: JSON.stringify({
-          manufacturer: 'KIA',
+          maker: 'KIA',
           model: 'SPORTAGE',
           year: 2017,
+          subModel: undefined,
           engine: '',
-          vin: '',
           userQuery: 'משאבת שמן'
+          // VIN is NEVER included
         })
       })
     );
+
+    // Verify Hebrew results
+    expect(results).toHaveLength(1);
+    expect(results[0].title).toContain('משאבת שמן');
   });
 
   it('should include all providers including Made-in-China', () => {
@@ -177,44 +192,50 @@ describe('E2E CleanSearch Flow', () => {
     });
   });
 
-  it('should handle backend normalization failure gracefully', async () => {
+  it('should handle aggregated marketplace failure gracefully', async () => {
     // Mock backend failure
-    mockFetch.mockRejectedValueOnce(new Error('Backend unavailable'));
+    mockFetch.mockRejectedValueOnce(new Error('Marketplace service unavailable'));
 
-    const results = await PlatformSearchService.searchInPlatform(
-      'amazon',
+    // Should throw error for proper error handling in UI
+    await expect(PlatformSearchService.searchAll(
       'oil pump',
       { manufacturer: 'KIA' }
-    );
-
-    // Should fallback to original query and not crash
-    expect(results).toBeDefined();
-    expect(Array.isArray(results)).toBe(true);
+    )).rejects.toThrow('Search failed: Marketplace service unavailable');
   });
 
-  it('should log debug information in development mode', async () => {
+  it('should log debug information in development mode for aggregated search', async () => {
     // Set development mode
     Object.defineProperty(ENV, 'nodeEnv', { value: 'development' });
 
     const consoleSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
 
-    // Mock successful normalization
+    // Mock successful aggregated response
     mockFetch.mockResolvedValueOnce({
       ok: true,
       json: () => Promise.resolve({
-        cleanSearch: 'clean query',
-        confidence: 0.8
+        cleanSearch: 'KIA SPORTAGE 2017 test query',
+        results: {
+          amazon: [{ title: 'Test', url: 'https://amazon.com/test1', source: 'amazon' }],
+          ebay: [{ title: 'Test', url: 'https://ebay.com/test2', source: 'ebay' }],
+          temu: [],
+          aliexpress: [],
+          madeinchina: []
+        }
       })
     });
 
-    await PlatformSearchService.searchInPlatform(
-      'amazon',
+    await PlatformSearchService.searchAll(
       'test query',
-      {}
+      { manufacturer: 'KIA', model: 'SPORTAGE', year: 2017 }
     );
 
-    // Verify debug logging occurred (implementation may vary)
-    expect(consoleSpy).toHaveBeenCalled();
+    // Verify debug logging occurred with provider format
+    expect(consoleSpy).toHaveBeenCalledWith(
+      expect.stringContaining('[FE] provider=amazon items=1')
+    );
+    expect(consoleSpy).toHaveBeenCalledWith(
+      expect.stringContaining('[FE] provider=ebay items=1')
+    );
     consoleSpy.mockRestore();
   });
 
@@ -247,6 +268,68 @@ describe('E2E CleanSearch Flow', () => {
       expect.any(Object)
     );
   });
+
+  it('should NOT send VIN to marketplace endpoints', async () => {
+    // Mock backend normalization response
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      json: () => Promise.resolve({
+        cleanSearch: 'KIA SPORTAGE 2017 oil pump',
+        confidence: 0.85
+      })
+    });
+
+    // Mock marketplace endpoint response
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      json: () => Promise.resolve({
+        status: 'OK',
+        data: { products: [] }
+      })
+    });
+
+    const vehicleInfoWithVin = {
+      manufacturer: 'KIA',
+      model: 'SPORTAGE',
+      year: 2017,
+      engine: 'G4FJ',
+      vin: '1KNDJ23C8VR123456' // VIN should NOT be sent to marketplace
+    };
+
+    // Test Amazon search
+    await PlatformSearchService.searchInPlatform(
+      'amazon',
+      'oil pump',
+      vehicleInfoWithVin
+    );
+
+    // Verify first call was to normalization endpoint (allowed to have VIN)
+    expect(mockFetch).toHaveBeenNthCalledWith(1,
+      `${ENV.apiBase}/api/oem/extract`,
+      expect.objectContaining({
+        method: 'POST',
+        body: JSON.stringify({
+          manufacturer: 'KIA',
+          model: 'SPORTAGE',
+          year: 2017,
+          engine: 'G4FJ',
+          vin: '1KNDJ23C8VR123456', // VIN is OK for OEM normalization
+          userQuery: 'oil pump'
+        })
+      })
+    );
+
+    // Verify second call was to marketplace endpoint (should NOT have VIN)
+    const marketplaceCall = mockFetch.mock.calls[1];
+    expect(marketplaceCall[0]).toContain('/amazon/search');
+
+    // Parse the URL to check parameters
+    const url = new URL(marketplaceCall[0], 'http://localhost');
+    expect(url.searchParams.has('vin')).toBe(false); // VIN should NOT be in marketplace URL
+    expect(url.searchParams.get('make')).toBe('KIA'); // Other params should be present
+    expect(url.searchParams.get('model')).toBe('SPORTAGE');
+    expect(url.searchParams.get('year')).toBe('2017');
+  });
 });
 
 describe('Product URL Navigation', () => {
@@ -258,7 +341,7 @@ describe('Product URL Navigation', () => {
         source: 'amazon'
       },
       {
-        title: 'Test Product 2', 
+        title: 'Test Product 2',
         link: 'https://made-in-china.com/product2',
         source: 'madeinchina'
       }

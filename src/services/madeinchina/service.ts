@@ -34,7 +34,7 @@ export class MadeInChinaApiService {
                 model: vehicleInfo?.model,
                 year: vehicleInfo?.year?.toString(),
                 engine: vehicleInfo?.engine,
-                vin: vehicleInfo?.vin,
+                // VIN is NOT passed to marketplace endpoints for privacy
             };
 
             const products = await madeInChinaSearchProducts(partName, options);

@@ -34,12 +34,12 @@ export async function ebaySearchProducts(
     country
   });
 
-  // Add vehicle context for AI vetting if available
+  // Add vehicle context for AI vetting if available (VIN excluded for privacy)
   if (make) params.set('make', make);
   if (model) params.set('model', model);
   if (year) params.set('year', year);
   if (engine) params.set('engine', engine);
-  if (vin) params.set('vin', vin);
+  // VIN is NOT sent to marketplace endpoints for privacy
 
   // Add OEM numbers for matching
   if (oemNumbers && oemNumbers.length > 0) {

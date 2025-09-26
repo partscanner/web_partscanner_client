@@ -54,12 +54,12 @@ export async function aliExpressSearchProducts(
             country,
         };
 
-        // Add vehicle context for AI vetting if available
+        // Add vehicle context for AI vetting if available (VIN excluded for privacy)
         if (make) params.make = make;
         if (model) params.model = model;
         if (year) params.year = year;
         if (engine) params.engine = engine;
-        if (vin) params.vin = vin;
+        // VIN is NOT sent to marketplace endpoints for privacy
 
         const qs = buildQueryParams(params);
 
