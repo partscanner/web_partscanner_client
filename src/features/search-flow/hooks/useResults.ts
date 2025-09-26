@@ -58,8 +58,10 @@ export function useResults() {
     const handleSearch = useCallback(async () => {
         if (!state.partQuery.trim()) return;
 
-        dispatch({ type: 'SET_LOADING', value: true });
+        // Clear previous results before fresh search
+        dispatch({ type: 'SET_RESULTS', results: [] });
         dispatch({ type: 'RESET_PROGRESS' });
+        dispatch({ type: 'SET_LOADING', value: true });
 
         try {
             // Progress callback for UI updates

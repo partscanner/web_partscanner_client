@@ -68,21 +68,40 @@ export class MarketplacesApiService {
    * @returns Aggregated results from all enabled providers
    */
   static async searchMarketplaces(payload: MarketplaceSearchRequest): Promise<MarketSearchResponse> {
-    // Clean payload: remove undefined fields to send exact data backend expects
-    const cleanPayload: MarketplaceSearchRequest = {
+    // Build exact payload backend expects - no VIN/OEM, no client-side cleanSearch
+    const exactPayload: MarketplaceSearchRequest = {
       maker: payload.maker || '',
       model: payload.model || '',
       year: Number(payload.year) || new Date().getFullYear(),
-      userQuery: payload.userQuery?.trim() || ''
+      userQuery: payload.userQuery?.trim() || '' // Raw userQuery - may be Hebrew
     };
     
-    // Only add optional fields if they have values
-    if (payload.subModel) cleanPayload.subModel = payload.subModel;
-    if (payload.engine) cleanPayload.engine = payload.engine;
+    // Only add optional fields if they have meaningful values
+    if (payload.subModel?.trim()) {
+      exactPayload.subModel = payload.subModel.trim();
+    }
+    if (payload.engine?.trim()) {
+      exactPayload.engine = payload.engine.trim();
+    }
 
     try {
+      // Development logging: payload keys only, no secrets
+      if (ENV.nodeEnv === 'development') {
+        console.debug('[MarketplacesApiService] Fresh POST to /api/marketplaces:', {
+          payloadKeys: Object.keys(exactPayload),
+          maker: exactPayload.maker,
+          model: exactPayload.model,
+          year: exactPayload.year,
+          hasSubModel: !!exactPayload.subModel,
+          hasEngine: !!exactPayload.engine,
+          queryLength: exactPayload.userQuery.length,
+          vinIncluded: false, // Never included
+          oemIncluded: false  // Never included
+        });
+      }
+
       log.debug('Calling aggregated marketplace search', {
-        ...cleanPayload,
+        ...exactPayload,
         vinIncluded: false, // Explicitly log VIN is never sent
         oemIncluded: false  // Explicitly log OEM is never sent
       });
@@ -94,7 +113,7 @@ export class MarketplacesApiService {
           headers: {
             'Content-Type': 'application/json',
           },
-          body: JSON.stringify(cleanPayload)
+          body: JSON.stringify(exactPayload)
         },
         {
           maxRetries: 3,
@@ -106,27 +125,25 @@ export class MarketplacesApiService {
       if (!response.ok) {
         // Try to parse error as JSON first
         let errorData: MarketplaceError | null = null;
-        let errorText = 'Unknown error';
         
         try {
           const responseText = await response.text();
           if (responseText) {
             try {
               errorData = JSON.parse(responseText) as MarketplaceError;
-              errorText = errorData.error?.message || responseText;
             } catch {
-              errorText = responseText;
+              // responseText is not JSON, ignore and use default error
             }
           }
         } catch {
-          errorText = `HTTP ${response.status}: ${response.statusText}`;
+          // Failed to read response text, ignore and use default error
         }
 
         // Log full error details for debugging
         if (ENV.nodeEnv === 'development') {
           console.error('[MarketplacesApiService] Request failed:', {
             url: `${ENV.apiBase}/api/marketplaces`,
-            payload: cleanPayload,
+            payload: exactPayload,
             status: response.status,
             statusText: response.statusText,
             errorData,
@@ -137,7 +154,7 @@ export class MarketplacesApiService {
         // Create user-friendly error with request ID
         const reqIdSuffix = errorData?.reqId ? ` Ref: ${errorData.reqId}` : '';
         const userMessage = errorData?.error?.message || 'Search service temporarily unavailable';
-        
+
         throw new Error(`${userMessage}.${reqIdSuffix}`);
       }
 
@@ -161,6 +178,24 @@ export class MarketplacesApiService {
         }
       });
 
+      // Development logging: response cleanSearch and per-provider counts
+      if (ENV.nodeEnv === 'development') {
+        const providerCounts = {
+          amazon: data.results.amazon?.length || 0,
+          ebay: data.results.ebay?.length || 0,
+          temu: data.results.temu?.length || 0,
+          aliexpress: data.results.aliexpress?.length || 0,
+          madeinchina: data.results.madeinchina?.length || 0
+        };
+        
+        console.debug('[MarketplacesApiService] Backend response:', {
+          cleanSearch: data.cleanSearch,
+          reqId: data.reqId,
+          providerCounts,
+          totalResults: Object.values(providerCounts).reduce((sum, count) => sum + count, 0)
+        });
+      }
+
       log.debug('Marketplace search successful', {
         cleanSearch: data.cleanSearch,
         reqId: data.reqId,
@@ -177,17 +212,17 @@ export class MarketplacesApiService {
 
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'Unknown error';
-      
+
       // Log error with sanitized payload (no sensitive data)
       log.error('Marketplace search failed', {
         error: errorMessage,
         payload: {
-          maker: cleanPayload.maker,
-          model: cleanPayload.model,
-          year: cleanPayload.year,
-          hasSubModel: !!cleanPayload.subModel,
-          hasEngine: !!cleanPayload.engine,
-          queryLength: cleanPayload.userQuery?.length || 0,
+          maker: exactPayload.maker,
+          model: exactPayload.model,
+          year: exactPayload.year,
+          hasSubModel: !!exactPayload.subModel,
+          hasEngine: !!exactPayload.engine,
+          queryLength: exactPayload.userQuery?.length || 0,
           // Never log VIN/OEM or full query for privacy
           vinPresent: false,
           oemPresent: false

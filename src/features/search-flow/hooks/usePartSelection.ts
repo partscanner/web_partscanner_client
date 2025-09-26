@@ -3,7 +3,6 @@ import { useSearchContext } from '../context/SearchProvider';
 import { PlatformSearchService } from '../../../services/platform-search/service';
 import { PlatformSearchResult } from '../../../services/platform-search/types';
 import { partCategories } from '../constants/categories';
-import { useDebouncedCallback } from '../../../utils/debounce';
 
 export function usePartSelection() {
     const { state, dispatch } = useSearchContext();
@@ -39,18 +38,18 @@ export function usePartSelection() {
         dispatch({ type: 'CLEAR_ERROR' });
     }, [dispatch]);
 
-    // Internal search function (not debounced)
+    // Fresh search function - always makes new request
     const executeSearch = useCallback(async () => {
-        const { selectedPlatforms, partQuery, vehicleInfo, searchResults } = state;
+        const { selectedPlatforms, partQuery, vehicleInfo } = state;
 
         if (!partQuery.trim()) return;
         if (!selectedPlatforms.length) return;
 
-        // Set loading state and navigate to results
-        dispatch({ type: 'SET_LOADING', value: true });
-        dispatch({ type: 'SET_STEP', step: 'RESULTS' });
+        // Clear previous results and set loading state - fresh search every time
         dispatch({ type: 'SET_RESULTS', results: [] });
         dispatch({ type: 'RESET_PROGRESS' });
+        dispatch({ type: 'SET_LOADING', value: true });
+        dispatch({ type: 'SET_STEP', step: 'RESULTS' });
 
         // Initialize progress tracking for each platform
         selectedPlatforms.forEach(platformId => {
@@ -106,8 +105,8 @@ export function usePartSelection() {
         }
     }, [state, dispatch]);
 
-    // Debounced search function for user interactions
-    const searchAll = useDebouncedCallback(executeSearch, 300, [executeSearch]);
+    // Direct search function - no debouncing, fresh request every time
+    const searchAll = executeSearch;
 
     // Return stable, typed interface
     return {
