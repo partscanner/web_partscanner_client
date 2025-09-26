@@ -8,7 +8,6 @@ import { findOEMWithRetry } from '../oem/service';
 import { getPlatforms } from './platforms';
 import {
   buildEnhancedQuery,
-  buildFallbackQuery,
   getBaseResultsForQuery,
   platformizeResults,
   getVehicleImage,
@@ -36,14 +35,100 @@ export const setPlatformDebugLogger = (
 
 export class PlatformSearchService {
   private static platforms: Platform[] = getPlatforms();
+  private static enabledProviders: Set<string> | null = null;
+  private static enabledProvidersCache: { data: Set<string>; timestamp: number } | null = null;
+  private static readonly CACHE_DURATION = 60000; // 1 minute cache
 
   static getPlatforms(): Platform[] {
     return this.platforms;
   }
 
   /**
+   * Fetch enabled providers from backend to avoid calling disabled ones
+   * Uses /api/marketplaces or health endpoint to determine which providers are active
+   */
+  private static async getEnabledProviders(): Promise<Set<string>> {
+    const now = Date.now();
+    
+    // Return cached data if still fresh
+    if (this.enabledProvidersCache && (now - this.enabledProvidersCache.timestamp) < this.CACHE_DURATION) {
+      return this.enabledProvidersCache.data;
+    }
+
+    try {
+      // Try dedicated marketplaces endpoint first
+      let response = await fetch(`${ENV.apiBase}/api/marketplaces`);
+      
+      if (!response.ok) {
+        // Fallback to health endpoint
+        response = await fetch(`${ENV.apiBase}/health`);
+      }
+
+      if (!response.ok) {
+        throw new Error(`Failed to fetch provider status: ${response.status}`);
+      }
+
+      const data = await response.json();
+      const enabledSet = new Set<string>();
+
+      // Handle both endpoint formats
+      if (data.marketplaces) {
+        // Dedicated marketplaces endpoint format
+        Object.entries(data.marketplaces).forEach(([provider, config]: [string, any]) => {
+          if (config.enabled === true) {
+            enabledSet.add(provider.toLowerCase());
+          }
+        });
+      } else if (data.services) {
+        // Health endpoint format
+        Object.entries(data.services).forEach(([service, status]: [string, any]) => {
+          if (status === 'enabled') {
+            // Map service names to provider IDs
+            const providerId = service.toLowerCase().replace('_api', '');
+            enabledSet.add(providerId);
+          }
+        });
+      } else {
+        // Fallback: assume all providers are enabled if format is unknown
+        log.warn('Unknown provider config format, assuming all providers enabled');
+        return new Set(['amazon', 'ebay', 'temu', 'aliexpress', 'madeinchina']);
+      }
+
+      // Cache the result
+      this.enabledProvidersCache = {
+        data: enabledSet,
+        timestamp: now
+      };
+
+      log.debug('Updated enabled providers from backend', Array.from(enabledSet));
+      return enabledSet;
+
+    } catch (error) {
+      log.error('Failed to fetch enabled providers, using fallback', {
+        error: error instanceof Error ? error.message : 'Unknown error'
+      });
+      
+      // Fallback: assume common providers are enabled
+      const fallbackSet = new Set(['amazon', 'ebay']);
+      this.enabledProvidersCache = {
+        data: fallbackSet,
+        timestamp: now
+      };
+      return fallbackSet;
+    }
+  }
+
+  /**
+   * Get only enabled platforms for UI display and search orchestration
+   */
+  static async getEnabledPlatforms(): Promise<Platform[]> {
+    const enabledProviders = await this.getEnabledProviders();
+    return this.platforms.filter(platform => enabledProviders.has(platform.id));
+  }
+
+  /**
    * Call backend normalization endpoint to get cleanSearch
-   * Backend expects query and vehicle context, returns { cleanSearch, translated, confidence }
+   * Backend returns normalized cleanSearch - use as-is, don't modify
    */
   private static async getCleanSearchFromBackend(
     query: string,
@@ -79,21 +164,25 @@ export class PlatformSearchService {
 
       const result = await response.json();
       
-      // Backend returns cleanSearch regardless of OEM logic
+      // Use backend cleanSearch exactly as returned - no client modifications
       const cleanSearch = result.cleanSearch || query;
+      
+      // Don't modify backend cleanSearch - it's already normalized
+      const finalCleanSearch = cleanSearch;
       
       // Debug logging (dev only)
       if (ENV.nodeEnv === 'development') {
         log.debug('Backend normalization result', {
           originalQuery: query,
-          cleanSearch,
+          backendCleanSearch: cleanSearch,
+          finalCleanSearch,
           translated: result.translated,
           confidence: result.confidence
         });
       }
 
       return {
-        cleanSearch,
+        cleanSearch: finalCleanSearch,
         translated: result.translated,
         confidence: result.confidence
       };
@@ -115,6 +204,7 @@ export class PlatformSearchService {
 
   /**
    * Search platform using cleanSearch from backend normalization
+   * Only calls enabled providers based on backend configuration
    */
   static async searchInPlatform(
     platformId: string,
@@ -122,6 +212,15 @@ export class PlatformSearchService {
     vehicleInfo?: any
   ): Promise<PlatformSearchResult[]> {
     if (!query?.trim()) return [];
+
+    // Check if provider is enabled before making any calls
+    const enabledProviders = await this.getEnabledProviders();
+    if (!enabledProviders.has(platformId)) {
+      if (ENV.nodeEnv === 'development') {
+        log.debug(`Provider ${platformId} is disabled, skipping search`);
+      }
+      return [];
+    }
 
     const platform = this.platforms.find((p) => p.id === platformId);
     if (!platform) return [];
@@ -131,7 +230,7 @@ export class PlatformSearchService {
     
     // Debug logging for cleanSearch (dev only)
     if (ENV.nodeEnv === 'development') {
-      log.debug(`Using cleanSearch for ${platformId}`, {
+      log.debug(`[FE] provider=${platformId} enabled=true sentQuery="${cleanSearch}" preparing search`, {
         originalQuery: query,
         cleanSearch,
         translated,
@@ -142,92 +241,72 @@ export class PlatformSearchService {
     // AMAZON: API real - use cleanSearch
     if (platformId === 'amazon') {
       const results = await this.searchRealAmazon(cleanSearch, vehicleInfo);
+      
+      // Cap to 10 results max and filter out items without URLs
+      const filteredResults = results.filter(r => r.link).slice(0, 10);
 
-      if (results.length === 0 && vehicleInfo) {
-        globalAddLog?.('api', 'Amazon: No results, trying fallback with vehicle info', 'amazon', {
-          originalQuery: query,
-          cleanSearch,
-          vehicleInfo,
-        });
-
-        const fallbackQuery = buildFallbackQuery(cleanSearch, vehicleInfo);
-        await new Promise((r) => setTimeout(r, 3000));
-        return await this.searchRealAmazon(fallbackQuery, vehicleInfo);
+      // Dev logging with exact format requested
+      if (ENV.nodeEnv === 'development') {
+        const url0 = filteredResults[0]?.link || 'none';
+        const url1 = filteredResults[1]?.link || 'none';
+        console.log(`[FE] provider=amazon enabled=true sentQuery="${cleanSearch}" items=${filteredResults.length} url0=${url0} url1=${url1}`);
       }
 
-      // Debug log first 2 URLs from results (dev only)
-      if (ENV.nodeEnv === 'development' && results.length > 0) {
-        const sampleUrls = results.slice(0, 2).map(r => r.link).filter(Boolean);
-        log.debug(`Amazon results - count: ${results.length}, sample URLs:`, sampleUrls);
-      }
-
-      return results;
+      return filteredResults;
     }
 
     // ALIEXPRESS: API real - use cleanSearch
     if (platformId === 'aliexpress') {
       const results = await this.searchRealAliExpress(cleanSearch, vehicleInfo);
+      
+      // Cap to 10 results max and filter out items without URLs
+      const filteredResults = results.filter(r => r.link).slice(0, 10);
 
-      if (results.length === 0 && vehicleInfo) {
-        globalAddLog?.('api', 'AliExpress: No results, trying fallback with vehicle info', 'aliexpress', {
-          originalQuery: query,
-          cleanSearch,
-          vehicleInfo,
-        });
-
-        const fallbackQuery = buildFallbackQuery(cleanSearch, vehicleInfo);
-        await new Promise((r) => setTimeout(r, 3000));
-        return await this.searchRealAliExpress(fallbackQuery, vehicleInfo);
+      // Dev logging with exact format requested
+      if (ENV.nodeEnv === 'development') {
+        const url0 = filteredResults[0]?.link || 'none';
+        const url1 = filteredResults[1]?.link || 'none';
+        console.log(`[FE] provider=aliexpress enabled=true sentQuery="${cleanSearch}" items=${filteredResults.length} url0=${url0} url1=${url1}`);
       }
 
-      // Debug log first 2 URLs from results (dev only)
-      if (ENV.nodeEnv === 'development' && results.length > 0) {
-        const sampleUrls = results.slice(0, 2).map(r => r.link).filter(Boolean);
-        log.debug(`AliExpress results - count: ${results.length}, sample URLs:`, sampleUrls);
-      }
-
-      return results;
+      return filteredResults;
     }
 
     // MADE-IN-CHINA: API real - use cleanSearch
     if (platformId === 'madeinchina') {
       const results = await this.searchRealMadeInChina(cleanSearch, vehicleInfo);
+      
+      // Cap to 10 results max and filter out items without URLs
+      const filteredResults = results.filter(r => r.link).slice(0, 10);
 
-      if (results.length === 0 && vehicleInfo) {
-        globalAddLog?.('api', 'Made-in-China: No results, trying fallback with vehicle info', 'madeinchina', {
-          originalQuery: query,
-          cleanSearch,
-          vehicleInfo,
-        });
-
-        const fallbackQuery = buildFallbackQuery(cleanSearch, vehicleInfo);
-        await new Promise((r) => setTimeout(r, 3000));
-        return await this.searchRealMadeInChina(fallbackQuery, vehicleInfo);
+      // Dev logging with exact format requested
+      if (ENV.nodeEnv === 'development') {
+        const url0 = filteredResults[0]?.link || 'none';
+        const url1 = filteredResults[1]?.link || 'none';
+        console.log(`[FE] provider=madeinchina enabled=true sentQuery="${cleanSearch}" items=${filteredResults.length} url0=${url0} url1=${url1}`);
       }
 
-      // Debug log first 2 URLs from results (dev only)
-      if (ENV.nodeEnv === 'development' && results.length > 0) {
-        const sampleUrls = results.slice(0, 2).map(r => r.link).filter(Boolean);
-        log.debug(`Made-in-China results - count: ${results.length}, sample URLs:`, sampleUrls);
-      }
-
-      return results;
+      return filteredResults;
     }
 
-    // EBAY / TEMU / otros - use cleanSearch instead of enhancedQuery  
+    // EBAY / TEMU / otros - use cleanSearch and render what backend returns
     const enhancedQuery = buildEnhancedQuery(cleanSearch, vehicleInfo);
     await new Promise((r) => setTimeout(r, platform.searchDelay));
 
     const base = getBaseResultsForQuery(enhancedQuery, vehicleInfo);
     const results = platformizeResults(platform, base, enhancedQuery);
     
-    // Debug log for mock platforms (dev only)
-    if (ENV.nodeEnv === 'development' && results.length > 0) {
-      const sampleUrls = results.slice(0, 2).map(r => r.link).filter(Boolean);
-      log.debug(`${platform.name} (mock) results - count: ${results.length}, sample URLs:`, sampleUrls);
+    // Cap to 10 results max and filter out items without URLs
+    const filteredResults = results.filter(r => r.link).slice(0, 10);
+    
+    // Dev logging with exact format requested
+    if (ENV.nodeEnv === 'development') {
+      const url0 = filteredResults[0]?.link || 'none';
+      const url1 = filteredResults[1]?.link || 'none';
+      console.log(`[FE] provider=${platformId} enabled=true sentQuery="${cleanSearch}" items=${filteredResults.length} url0=${url0} url1=${url1}`);
     }
     
-    return results;
+    return filteredResults;
   }
 
   /**
@@ -436,6 +515,10 @@ export class PlatformSearchService {
     }
   }
 
+  /**
+   * Search all enabled platforms - only calls providers that are enabled in backend
+   * Provides accurate counts and results per provider
+   */
   static async searchAllPlatforms(
     selectedPlatformIds: string[],
     query: string,
@@ -445,10 +528,22 @@ export class PlatformSearchService {
   ): Promise<PlatformSearchResult[]> {
     if (!query?.trim() || !selectedPlatformIds?.length) return [];
 
+    // Filter to only enabled providers
+    const enabledProviders = await this.getEnabledProviders();
+    const enabledPlatformIds = selectedPlatformIds.filter(id => enabledProviders.has(id));
+    
+    if (enabledPlatformIds.length === 0) {
+      log.warn('No enabled providers found from selection', { 
+        selectedPlatformIds, 
+        enabledProviders: Array.from(enabledProviders) 
+      });
+      return [];
+    }
+
     const all: PlatformSearchResult[] = [];
 
-    for (let i = 0; i < selectedPlatformIds.length; i++) {
-      const platformId = selectedPlatformIds[i];
+    for (let i = 0; i < enabledPlatformIds.length; i++) {
+      const platformId = enabledPlatformIds[i];
 
       try {
         if (i > 0) await new Promise((r) => setTimeout(r, 1000));
@@ -457,6 +552,7 @@ export class PlatformSearchService {
           ? await this.searchWithOEMEnhancement(platformId, query, vehicleInfo)
           : await this.searchInPlatform(platformId, query, vehicleInfo);
 
+        // Callback receives exact results length from this provider
         onPlatformComplete?.(platformId, results);
         all.push(...results);
       } catch (error) {
@@ -472,6 +568,14 @@ export class PlatformSearchService {
     }
 
     return all;
+  }
+
+  /**
+   * Get enabled platform IDs from backend configuration
+   */
+  static async getEnabledPlatformIds(): Promise<string[]> {
+    const enabledProviders = await this.getEnabledProviders();
+    return Array.from(enabledProviders);
   }
 
   static getVehicleImageForDisplay(vehicleInfo: any): string {

@@ -7,7 +7,7 @@
 // Single source of truth for environment configuration
 export const ENV = {
     apiBase: import.meta.env.VITE_API_URL || 'http://localhost:3001',
-    nodeEnv: import.meta.env.MODE,
+    nodeEnv: import.meta.env.MODE || 'development',
     locale: import.meta.env.VITE_LOCALE_DEFAULT || 'he',
     features: (import.meta.env.VITE_FEATURES || '').split(',').map((f: string) => f.trim()).filter(Boolean),
 }

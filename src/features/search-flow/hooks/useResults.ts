@@ -1,7 +1,8 @@
 import { useCallback, useState, useEffect } from 'react';
 import { useSearchContext } from '../context/SearchProvider';
 import { usePlatformSearch } from './usePlatformSearch';
-import { PlatformSearchResult } from '../../../services/platform-search/types';
+import { PlatformSearchResult, Platform } from '../../../services/platform-search/types';
+import { PlatformSearchService } from '../../../services/platform-search/service';
 
 // Utility function for sorting results
 function sortResults(
@@ -40,6 +41,7 @@ export function useResults() {
     const { state, dispatch } = useSearchContext();
     const { searchAllPlatforms, getPlatforms } = usePlatformSearch();
     const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
+    const [enabledPlatforms, setEnabledPlatforms] = useState<Platform[]>([]);
 
     const platforms = getPlatforms();
 
@@ -48,14 +50,34 @@ export function useResults() {
         result.additionalInfo?.oemOptional === true
     );
 
-    // Initialize selected platforms on component mount
+    // Load enabled platforms from backend
     useEffect(() => {
-        if (!state.selectedPlatforms.length) {
-            dispatch({
-                type: 'SET_SELECTED_PLATFORMS',
-                ids: platforms.filter(p => p.isActive).map(p => p.id)
-            });
-        }
+        const loadEnabledPlatforms = async () => {
+            try {
+                const enabled = await PlatformSearchService.getEnabledPlatforms();
+                setEnabledPlatforms(enabled);
+                
+                // Initialize selected platforms with only enabled ones
+                if (!state.selectedPlatforms.length && enabled.length > 0) {
+                    dispatch({
+                        type: 'SET_SELECTED_PLATFORMS',
+                        ids: enabled.map(p => p.id)
+                    });
+                }
+            } catch (error) {
+                console.error('Failed to load enabled platforms:', error);
+                // Fallback to all platforms if backend fails
+                setEnabledPlatforms(platforms.filter(p => p.isActive));
+                if (!state.selectedPlatforms.length) {
+                    dispatch({
+                        type: 'SET_SELECTED_PLATFORMS',
+                        ids: platforms.filter(p => p.isActive).map(p => p.id)
+                    });
+                }
+            }
+        };
+
+        loadEnabledPlatforms();
     }, [dispatch, platforms, state.selectedPlatforms.length]);
 
     const handleSearch = useCallback(async () => {
@@ -114,12 +136,19 @@ export function useResults() {
     }, [state.searchResults, state.filters.sortBy, dispatch]);
 
     const togglePlatform = useCallback((platformId: string) => {
+        // Only allow toggling enabled platforms
+        const isEnabled = enabledPlatforms.some(p => p.id === platformId);
+        if (!isEnabled) {
+            console.warn(`Cannot toggle disabled platform: ${platformId}`);
+            return;
+        }
+
         const nextPlatforms = state.selectedPlatforms.includes(platformId)
             ? state.selectedPlatforms.filter(id => id !== platformId)
             : [...state.selectedPlatforms, platformId];
 
         dispatch({ type: 'SET_SELECTED_PLATFORMS', ids: nextPlatforms });
-    }, [state.selectedPlatforms, dispatch]);
+    }, [state.selectedPlatforms, enabledPlatforms, dispatch]);
 
     const goBack = useCallback(() => {
         dispatch({ type: 'SET_STEP', step: 'PART_SELECTION' });
@@ -140,7 +169,7 @@ export function useResults() {
     }, [dispatch]);
 
     return {
-        platforms,
+        platforms: enabledPlatforms.length > 0 ? enabledPlatforms : platforms, // Use enabled platforms if loaded
         sortOrder,
         isOemOptional,
         handleSearch,

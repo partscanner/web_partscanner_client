@@ -52,12 +52,12 @@ function ResultCard({ result, onInstallationClick }: ResultCardProps) {
   }, [onInstallationClick])
 
   const handleExternalLinkClick = useCallback(() => {
-    // ✅ Per requirements: open the product page if link exists
-    const productUrl = result.link || result.url;
+    // ✅ Per requirements: open the exact product page if link exists
+    const productUrl = result.link;
     if (!productUrl) return;
     
     window.open(productUrl, '_blank', 'noopener,noreferrer');
-  }, [result.link, result.url])
+  }, [result.link])
 
   return (
     <article
@@ -67,7 +67,7 @@ function ResultCard({ result, onInstallationClick }: ResultCardProps) {
       {/* Product image with clickable link and overlay badges */}
       <div className="relative overflow-hidden flex-shrink-0">
         <a
-          href={result.link || result.url}
+          href={result.link}
           target="_blank"
           rel="noopener noreferrer"
           className="block cursor-pointer"
@@ -209,12 +209,12 @@ function ResultCard({ result, onInstallationClick }: ResultCardProps) {
 
           <button
             onClick={handleExternalLinkClick}
-            disabled={!result.link && !result.url}
+            disabled={!result.link}
             className="w-full flex items-center justify-center gap-2 bg-gray-100 text-gray-800 py-2.5 sm:py-3 rounded-xl font-medium hover:bg-gray-200 disabled:bg-gray-50 disabled:text-gray-400 disabled:cursor-not-allowed transition-all duration-200 border border-gray-200 hover:border-gray-300 disabled:border-gray-100 text-sm sm:text-base"
             aria-label={`${t('results.actions.openProduct')} - ${result.title}`}
           >
             <ExternalLink className="w-4 h-4" aria-hidden="true" />
-            {(result.link || result.url) ? t('results.actions.openProduct') : t('results.product.noLink')}
+            {result.link ? t('results.actions.openProduct') : t('results.product.noLink')}
           </button>
         </div>
       </div>
