@@ -75,7 +75,7 @@ export class MarketplacesApiService {
       year: Number(payload.year) || new Date().getFullYear(),
       userQuery: payload.userQuery?.trim() || '' // Raw userQuery - may be Hebrew
     };
-    
+
     // Only add optional fields if they have meaningful values
     if (payload.subModel?.trim()) {
       exactPayload.subModel = payload.subModel.trim();
@@ -125,7 +125,7 @@ export class MarketplacesApiService {
       if (!response.ok) {
         // Try to parse error as JSON first
         let errorData: MarketplaceError | null = null;
-        
+
         try {
           const responseText = await response.text();
           if (responseText) {
@@ -187,7 +187,7 @@ export class MarketplacesApiService {
           aliexpress: data.results.aliexpress?.length || 0,
           madeinchina: data.results.madeinchina?.length || 0
         };
-        
+
         console.debug('[MarketplacesApiService] Backend response:', {
           cleanSearch: data.cleanSearch,
           reqId: data.reqId,
