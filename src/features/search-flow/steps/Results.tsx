@@ -14,14 +14,16 @@ import EmptyState from '../components/EmptyState';
 export default function Results() {
   const { t } = useTranslation();
   const { state } = useSearchContext();
-  const { selectedPlatforms, searchProgress, isLoading, searchResults, partQuery, vehicleInfo, filters } = state;
+  const { selectedPlatforms, searchProgress, isLoading, searchResults, searchResponse, partQuery, vehicleInfo, filters } = state;
   const {
-    platforms, sortOrder, isOemOptional, handleSortChange, handleSortOrderChange,
+    platforms, sortOrder, handleSortChange, handleSortOrderChange,
     togglePlatform, goBack, resetSearch, handleRefreshSearch, goToInstallation
   } = useResults();
 
   const renderContent = () => {
     if (isLoading && Object.keys(searchProgress).length === 0) return <LoadingState />;
+    // Use new searchResponse if available, otherwise fall back to legacy results
+    if (searchResponse) return <ResultList response={searchResponse} onInstallationClick={goToInstallation} />;
     if (searchResults.length > 0) return <ResultList results={searchResults} onInstallationClick={goToInstallation} />;
     return (
       <EmptyState

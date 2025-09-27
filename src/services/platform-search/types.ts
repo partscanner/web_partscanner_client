@@ -1,4 +1,43 @@
-// Unified marketplace DTO that matches backend contract exactly
+// Marketplace item exactly as returned by backend
+export interface MarketplaceItem {
+  url: string; // required for navigation
+  title: string; // may include HTML entities like &amp;
+  image?: string; // optional image URL
+  price: string; // formatted price string like "US$ 26-99" or "$139.99"
+  currency: string; // ISO currency code
+  id?: string | null; // optional item ID for analytics
+  source: 'amazon' | 'ebay' | 'temu' | 'aliexpress' | 'madeinchina'; // provider key
+}
+
+// Vehicle parts breakdown from backend
+export interface VehicleParts {
+  maker: string;
+  model: string;
+  year: string;
+  submodel?: string;
+  engineName?: string;
+  userQuery: string; // exact query used by backend (may be "misspelled" like "breaks")
+}
+
+// Complete backend response format
+export interface MarketplaceSearchResponse {
+  cleanSearch: string; // final ASCII space-separated string
+  parts: VehicleParts; // vehicle and query breakdown
+  translated: string; // translated query
+  results: {
+    amazon: MarketplaceItem[];
+    ebay: MarketplaceItem[];
+    temu: MarketplaceItem[];
+    aliexpress: MarketplaceItem[];
+    madeinchina: MarketplaceItem[];
+  };
+  errors?: { // optional error messages per provider
+    [provider: string]: string;
+  };
+  reqId: string; // required for analytics
+}
+
+// Legacy interface for backward compatibility (deprecated)
 export interface PlatformSearchResult {
   title: string | null;
   priceValue: number | null;

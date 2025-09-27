@@ -2,6 +2,7 @@
 import { ENV } from '../config/env';
 import { fetchWithBackoff } from '../utils/backoffFetch';
 import { createLogger } from '../utils/log';
+import type { MarketplaceSearchResponse } from './platform-search/types';
 
 const log = createLogger('MarketplacesApiService');
 
@@ -22,7 +23,7 @@ export interface MarketItem {
   deliveryEstimate?: string | null;
 }
 
-// Response from aggregated marketplace endpoint
+// Response from aggregated marketplace endpoint (legacy)
 export interface MarketSearchResponse {
   cleanSearch: string;
   translated?: string;
@@ -67,7 +68,7 @@ export class MarketplacesApiService {
    * @param payload Search parameters - VIN is never included
    * @returns Aggregated results from all enabled providers
    */
-  static async searchMarketplaces(payload: MarketplaceSearchRequest): Promise<MarketSearchResponse> {
+  static async searchMarketplaces(payload: MarketplaceSearchRequest): Promise<MarketplaceSearchResponse> {
     // Build exact payload backend expects - no VIN/OEM, no client-side cleanSearch
     const exactPayload: MarketplaceSearchRequest = {
       maker: payload.maker || '',
@@ -158,11 +159,16 @@ export class MarketplacesApiService {
         throw new Error(`${userMessage}.${reqIdSuffix}`);
       }
 
-      const data: MarketSearchResponse = await response.json();
+      const data: MarketplaceSearchResponse = await response.json();
 
-      // Validate response structure
+      // Validate response structure for new format
       if (!data.results) {
         throw new Error('Invalid response: missing results object');
+      }
+
+      // Ensure required fields are present
+      if (!data.reqId) {
+        throw new Error('Invalid response: missing reqId');
       }
 
       // Only filter/cap if backend doesn't already handle it (cap at 10 per provider as fallback)

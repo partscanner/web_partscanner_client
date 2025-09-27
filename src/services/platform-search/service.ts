@@ -5,7 +5,7 @@ import { MarketplacesApiService, MarketItem, MarketSearchResponse, MarketplaceSe
 import { ENV } from '../../config/env';
 import { createLogger } from '../../utils/log';
 
-import type { Platform, PlatformSearchResult } from './types';
+import type { Platform, PlatformSearchResult, MarketplaceSearchResponse } from './types';
 
 // Component-specific logger
 const log = createLogger('PlatformSearchService');
@@ -50,7 +50,87 @@ export class PlatformSearchService {
   }
 
   /**
-   * Single aggregated marketplace search 
+   * Search marketplaces and return full response (preferred method)
+   * Returns complete MarketplaceSearchResponse including reqId, cleanSearch, parts, errors
+   */
+  static async searchMarketplaces(
+    userQuery: string,
+    vehicleInfo?: any
+  ): Promise<MarketplaceSearchResponse> {
+    if (!userQuery?.trim()) {
+      throw new Error('Empty user query provided');
+    }
+
+    try {
+      // Build request payload - VIN and OEM are NEVER included for privacy
+      const payload: MarketplaceSearchRequest = {
+        maker: vehicleInfo?.manufacturer || '',
+        model: vehicleInfo?.model || '',
+        year: Number(vehicleInfo?.year) || new Date().getFullYear(),
+        userQuery: userQuery.trim()
+      };
+
+      // Only add optional fields if they have meaningful values
+      if (vehicleInfo?.subModel?.trim()) {
+        payload.subModel = vehicleInfo.subModel.trim();
+      }
+      if (vehicleInfo?.engine?.trim()) {
+        payload.engine = vehicleInfo.engine.trim();
+      }
+
+      globalAddLog?.('api', `Starting marketplace search for "${userQuery}"`, 'marketplace-search', {
+        vehicle: vehicleInfo ? `${vehicleInfo.manufacturer} ${vehicleInfo.model} ${vehicleInfo.year}` : 'none',
+        payload: {
+          maker: payload.maker,
+          model: payload.model,
+          year: payload.year,
+          hasSubModel: !!payload.subModel,
+          hasEngine: !!payload.engine,
+          queryLength: payload.userQuery.length
+        },
+        vinIncluded: false,
+        oemIncluded: false
+      });
+
+      // Call aggregated marketplace endpoint and return full response
+      const response = await MarketplacesApiService.searchMarketplaces(payload);
+
+      globalAddLog?.('success', `Marketplace search completed`, 'marketplace-search', {
+        cleanSearch: response.cleanSearch,
+        reqId: response.reqId,
+        totalResults: Object.values(response.results).reduce((sum, items) => sum + items.length, 0),
+        providerCounts: {
+          amazon: response.results.amazon?.length || 0,
+          ebay: response.results.ebay?.length || 0,
+          temu: response.results.temu?.length || 0,
+          aliexpress: response.results.aliexpress?.length || 0,
+          madeinchina: response.results.madeinchina?.length || 0
+        }
+      });
+
+      return response;
+
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+      log.error('Marketplace search failed', {
+        error: errorMessage,
+        userQuery,
+        vehicleInfo: vehicleInfo ? {
+          manufacturer: vehicleInfo.manufacturer,
+          model: vehicleInfo.model,
+          year: vehicleInfo.year,
+          vinPresent: !!vehicleInfo.vin
+        } : null
+      });
+
+      globalAddLog?.('error', `Marketplace search failed: ${errorMessage}`, 'marketplace-search');
+      
+      throw new Error(`Search failed: ${errorMessage}`);
+    }
+  }
+
+  /**
+   * Single aggregated marketplace search (legacy method)
    * Replaces all individual provider orchestration with one backend call
    */
   static async searchAll(

@@ -1,5 +1,5 @@
 import type { SearchState, SearchStep, FiltersState, InstallationService } from './searchTypes';
-import type { PlatformSearchResult } from '../../../services/platform-search/service';
+import type { PlatformSearchResult, MarketplaceSearchResponse } from '../../../services/platform-search/types';
 
 export type Action =
   | { type: 'SET_STEP'; step: SearchStep }
@@ -10,6 +10,7 @@ export type Action =
   | { type: 'SET_SELECTED_CATEGORY'; id: string }
   | { type: 'SET_SELECTED_PLATFORMS'; ids: string[] }
   | { type: 'SET_RESULTS'; results: PlatformSearchResult[] }
+  | { type: 'SET_SEARCH_RESPONSE'; response: MarketplaceSearchResponse }
   | { type: 'PATCH_PROGRESS'; platformId: string; patch: Partial<SearchState['searchProgress'][string]> }
   | { type: 'RESET_PROGRESS' }
   | { type: 'SET_LOADING'; value: boolean }
@@ -34,6 +35,7 @@ export const initialState: SearchState = {
 
   selectedPlatforms: [],
   searchResults: [],
+  searchResponse: null,
   searchProgress: {},
 
   isLoading: false,
@@ -91,6 +93,9 @@ export function searchReducer(state: SearchState, action: Action): SearchState {
 
     case 'SET_RESULTS':
       return { ...state, searchResults: action.results };
+
+    case 'SET_SEARCH_RESPONSE':
+      return { ...state, searchResponse: action.response };
 
     case 'PATCH_PROGRESS':
       return {

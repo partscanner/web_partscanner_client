@@ -73,16 +73,27 @@ export function usePartSelection() {
                 });
             };
 
-            // NEW: Single call to aggregated marketplace search
+            // NEW: Single call to aggregated marketplace search returning full response
             // Backend handles all provider orchestration and OEM logic
-            const allResults = await PlatformSearchService.searchAll(
+            const searchResponse = await PlatformSearchService.searchMarketplaces(
                 partQuery,
-                vehicleInfo,
-                onProgress
+                vehicleInfo
             );
 
-            // Set final results
-            dispatch({ type: 'SET_RESULTS', results: allResults });
+            // Update progress based on response
+            if (searchResponse.results) {
+                const providerCounts = {
+                    amazon: searchResponse.results.amazon?.length || 0,
+                    ebay: searchResponse.results.ebay?.length || 0,
+                    temu: searchResponse.results.temu?.length || 0,
+                    aliexpress: searchResponse.results.aliexpress?.length || 0,
+                    madeinchina: searchResponse.results.madeinchina?.length || 0
+                };
+                onProgress(providerCounts);
+            }
+
+            // Store full response in new format
+            dispatch({ type: 'SET_SEARCH_RESPONSE', response: searchResponse });
 
         } catch (error) {
             console.error('Marketplace search error:', error);

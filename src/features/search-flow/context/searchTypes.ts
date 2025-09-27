@@ -1,5 +1,5 @@
 import type { VehicleDTO } from '../../../services/gov/types';
-import type { PlatformSearchResult } from '../../../services/platform-search/service';
+import type { PlatformSearchResult, MarketplaceSearchResponse } from '../../../services/platform-search/types';
 
 export type SearchStep = 'VEHICLE_INPUT' | 'PART_SELECTION' | 'RESULTS' | 'INSTALLATION';
 
@@ -51,7 +51,8 @@ export interface SearchState {
   selectedCategoryId: string;
 
   selectedPlatforms: string[];
-  searchResults: PlatformSearchResult[];
+  searchResults: PlatformSearchResult[]; // Legacy format (deprecated)
+  searchResponse: MarketplaceSearchResponse | null; // New marketplace response format
   searchProgress: Record<string, ProgressEntry>;
 
   isLoading: boolean;
