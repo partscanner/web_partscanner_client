@@ -84,7 +84,8 @@
     "actions": {
       "installation": "Find workshops for installation",
       "viewWebsite": "View on {{source}} website",
-      "openProduct": "View Product"
+      "openProduct": "View Product",
+      "clickToOpen": "Click to open product"
     },
     "product": {
       "noLink": "Link not available"

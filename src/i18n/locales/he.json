@@ -84,7 +84,8 @@
     "actions": {
       "installation": "חפש מוסכים להתקנה",
       "viewWebsite": "צפה באתר {{source}}",
-      "openProduct": "צפה במוצר"
+      "openProduct": "צפה במוצר",
+      "clickToOpen": "לחץ לפתיחת המוצר"
     },
     "product": {
       "noLink": "קישור לא זמין"

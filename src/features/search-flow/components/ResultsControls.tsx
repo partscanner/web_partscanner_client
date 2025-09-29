@@ -2,8 +2,8 @@ import React from 'react';
 import { Platform } from '../../../services/platform-search/types';
 import { FiltersState } from '../context/searchTypes';
 import PlatformProgressIndicator from './PlatformProgressIndicator';
-import PlatformSelector from './PlatformSelector';
-import ResultsSorting from './ResultsSorting';
+// import PlatformSelector from './PlatformSelector';
+// import ResultsSorting from './ResultsSorting';
 
 interface ProgressEntry {
     isSearching: boolean;
@@ -49,15 +49,15 @@ export default function ResultsControls({
             />
 
             {/* Platform Selection */}
-            <PlatformSelector
+            {/* <PlatformSelector
                 platforms={platforms}
                 selectedPlatforms={selectedPlatforms}
                 searchProgress={searchProgress}
                 onTogglePlatform={onTogglePlatform}
-            />
+            /> */}
 
             {/* Sorting Controls */}
-            <div className="mb-6">
+            {/* <div className="mb-6">
                 <ResultsSorting
                     sortBy={filters.sortBy}
                     sortOrder={sortOrder}
@@ -67,7 +67,7 @@ export default function ResultsControls({
                     onSortOrderChange={onSortOrderChange}
                     onRefresh={onRefresh}
                 />
-            </div>
+            </div> */}
         </>
     );
 }

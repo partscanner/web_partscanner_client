@@ -112,8 +112,8 @@ export default function ResultList({ response, results, onInstallationClick }: R
     return (
         <div className="space-y-8">
             {/* Search Summary Header */}
-            <div className="bg-white rounded-2xl shadow-lg p-6">
-                <div className="flex items-center justify-between mb-4">
+            {/* <div className="bg-white rounded-2xl shadow-lg p-6"> */}
+                {/* <div className="flex items-center justify-between mb-4">
                     <h2 className="text-2xl font-bold text-gray-800 flex items-center gap-3">
                         <Grid3X3 className="w-7 h-7 text-blue-600" />
                         {t('results.searchResults', 'Search Results')}
@@ -121,10 +121,10 @@ export default function ResultList({ response, results, onInstallationClick }: R
                     <div className="text-lg font-semibold text-gray-600">
                         {totalResults} {t('results.resultsCount', 'results')}
                     </div>
-                </div>
+                </div> */}
 
                 {/* Search Query Display */}
-                <div className="bg-blue-50 rounded-xl p-4 mb-4">
+                {/* <div className="bg-blue-50 rounded-xl p-4 mb-4">
                     <div className="text-sm text-blue-600 font-medium mb-1">
                         {t('results.searchQuery', 'Search Query')}
                     </div>
@@ -138,10 +138,10 @@ export default function ResultList({ response, results, onInstallationClick }: R
                             {response.parts.engineName && ` • ${response.parts.engineName}`}
                         </div>
                     )}
-                </div>
+                </div> */}
 
                 {/* Provider Summary */}
-                <div className="flex flex-wrap gap-3">
+                {/* <div className="flex flex-wrap gap-3">
                     {PROVIDER_ORDER.map(provider => {
                         const items = response.results[provider] || [];
                         const hasError = response.errors?.[provider];
@@ -165,8 +165,8 @@ export default function ResultList({ response, results, onInstallationClick }: R
                             </div>
                         );
                     })}
-                </div>
-            </div>
+                </div> */}
+            {/* </div> */}
 
             {/* Provider Sections - Only show providers with items */}
             {PROVIDER_ORDER.map(provider => {
@@ -201,7 +201,7 @@ export default function ResultList({ response, results, onInstallationClick }: R
             })}
 
             {/* General Error Notes */}
-            {response.errors && Object.keys(response.errors).length > 0 && (
+            {/* {response.errors && Object.keys(response.errors).length > 0 && (
                 <div className="bg-yellow-50 border border-yellow-200 rounded-2xl p-6">
                     <h4 className="text-sm font-medium text-yellow-800 mb-3 flex items-center gap-2">
                         <AlertCircle className="w-4 h-4" />
@@ -220,7 +220,7 @@ export default function ResultList({ response, results, onInstallationClick }: R
                         ))}
                     </div>
                 </div>
-            )}
+            )} */}
         </div>
     );
 }

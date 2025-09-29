@@ -7,7 +7,7 @@ import PartSelection from '../features/search-flow/steps/PartSelection.tsx';
 import Results from '../features/search-flow/steps/Results.tsx';
 import Popup from '../components/Popup.tsx';
 import AppErrorBoundary from '../ui/AppErrorBoundary.tsx';
-import { DebugPanel } from '../components/DebugPanel.tsx';
+// import { DebugPanel } from '../components/DebugPanel.tsx';
 
 // Lazy load the Installation component (non-critical for initial loading)
 const Installation = React.lazy(() => import('../features/search-flow/steps/Installation.tsx'));
@@ -161,7 +161,7 @@ export default function App() {
         </div>
         
         {/* Dev-only Debug Panel */}
-        <DebugPanel />
+        {/* <DebugPanel /> */}
       </SearchProvider>
     </AppErrorBoundary>
   );

@@ -15,7 +15,7 @@ const getPlatformInfo = (source: string) => {
     aliexpress: { name: 'AliExpress', style: 'bg-red-500 text-white' },
     madeinchina: { name: 'Made-in-China', style: 'bg-yellow-600 text-white' }
   };
-  
+
   return platformMap[source.toLowerCase()] || { name: source, style: 'bg-gray-500 text-white' };
 };
 
@@ -33,11 +33,11 @@ interface ResultCardProps {
 function ResultCard({ item, reqId, onInstallationClick }: ResultCardProps) {
   const { t } = useTranslation();
   const platformInfo = getPlatformInfo(item.source);
-  
+
   // Decode HTML entities in title and get safe image
   const decodedTitle = decodeHtmlEntities(item.title);
   const safeImageUrl = item.image || getFallbackImage(item.source);
-  
+
   // Memoize click handlers
   const handleCardClick = useCallback(() => {
     // Track analytics and open product URL
@@ -48,13 +48,13 @@ function ResultCard({ item, reqId, onInstallationClick }: ResultCardProps) {
       url: item.url,
       action: 'card_click'
     });
-    
+
     window.open(item.url, '_blank', 'noopener,noreferrer');
   }, [item, reqId]);
 
   const handleInstallationClick = useCallback((e: React.MouseEvent) => {
     e.stopPropagation(); // Prevent card click
-    
+
     trackProductClick({
       reqId,
       source: item.source,
@@ -62,7 +62,7 @@ function ResultCard({ item, reqId, onInstallationClick }: ResultCardProps) {
       url: item.url,
       action: 'installation_click'
     });
-    
+
     onInstallationClick?.();
   }, [item, reqId, onInstallationClick]);
 
@@ -93,13 +93,13 @@ function ResultCard({ item, reqId, onInstallationClick }: ResultCardProps) {
         </div>
 
         {/* Item ID badge (for debugging if available) */}
-        {item.id && process.env.NODE_ENV === 'development' && (
+        {/* {item.id && process.env.NODE_ENV === 'development' && (
           <div className="absolute bottom-3 left-3">
             <span className="inline-flex px-2 py-1 rounded-md text-xs bg-black bg-opacity-50 text-white font-mono">
               ID: {item.id}
             </span>
           </div>
-        )}
+        )} */}
       </div>
 
       {/* Card content */}

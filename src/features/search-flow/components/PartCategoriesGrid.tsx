@@ -16,7 +16,7 @@ export default function PartCategoriesGrid({
     return (
         <div className="bg-white rounded-2xl shadow-xl p-8">
             {/* Popular Categories */}
-            <div className="mb-8">
+            {/* <div className="mb-8">
                 <h2 className="text-xl font-semibold text-gray-800 mb-4">
                     {t('parts.selection.popularCategories')}
                 </h2>
@@ -35,7 +35,7 @@ export default function PartCategoriesGrid({
                         </button>
                     ))}
                 </div>
-            </div>
+            </div> */}
 
             {/* All Categories */}
             <div className="mb-8">
