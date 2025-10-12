@@ -36,7 +36,23 @@ function ResultCard({ item, reqId, onInstallationClick }: ResultCardProps) {
 
   // Decode HTML entities in title and get safe image
   const decodedTitle = decodeHtmlEntities(item.title);
+  const decodedTitleHebrew = item.titleHebrew ? decodeHtmlEntities(item.titleHebrew) : null;
   const safeImageUrl = item.image || getFallbackImage(item.source);
+
+  // Format price with proper ILS handling
+  const formatPrice = () => {
+    if (item.priceILS !== undefined) {
+      return `₪ ${item.priceILS.toFixed(2)}`;
+    }
+    return item.price;
+  };
+
+  const formatCurrency = () => {
+    if (item.priceILS !== undefined) {
+      return '₪';
+    }
+    return item.currency;
+  };
 
   // Memoize click handlers
   const handleCardClick = useCallback(() => {
@@ -70,13 +86,13 @@ function ResultCard({ item, reqId, onInstallationClick }: ResultCardProps) {
     <article
       className="group bg-white border border-gray-200 rounded-2xl overflow-hidden shadow-sm hover:shadow-xl hover:scale-[1.02] transition-all duration-300 ease-out flex flex-col h-full cursor-pointer"
       onClick={handleCardClick}
-      aria-label={`${decodedTitle} - ${platformInfo.name}`}
+      aria-label={`${decodedTitleHebrew || decodedTitle} - ${platformInfo.name}`}
     >
       {/* Product image with platform badge */}
       <div className="relative overflow-hidden flex-shrink-0">
         <img
           src={safeImageUrl}
-          alt={decodedTitle}
+          alt={decodedTitleHebrew || decodedTitle}
           className="w-full h-48 sm:h-52 lg:h-56 object-cover group-hover:scale-105 transition-transform duration-300 ease-out"
           loading="lazy"
           onError={(e) => {
@@ -104,19 +120,23 @@ function ResultCard({ item, reqId, onInstallationClick }: ResultCardProps) {
 
       {/* Card content */}
       <div className="p-4 sm:p-5 flex flex-col flex-grow">
-        {/* Product title with proper decoding */}
-        <h3 className="text-base sm:text-lg font-bold text-gray-900 leading-tight line-clamp-2 group-hover:text-blue-600 transition-colors mb-3">
-          {decodedTitle}
+        {/* Product title with proper decoding and Hebrew support */}
+        <h3
+          className={`text-base sm:text-lg font-bold text-gray-900 leading-tight line-clamp-2 group-hover:text-blue-600 transition-colors mb-3 ${decodedTitleHebrew ? 'text-right' : ''
+            }`}
+          dir={decodedTitleHebrew ? 'rtl' : 'ltr'}
+        >
+          {decodedTitleHebrew || decodedTitle}
         </h3>
 
-        {/* Price display exactly as provided by backend */}
+        {/* Price display with proper ILS formatting */}
         <div className="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-xl p-3 sm:p-4 mb-4">
           <div className="flex items-center justify-between">
             <div className="text-xl sm:text-2xl font-bold text-blue-600">
-              {item.price}
+              {formatPrice()}
             </div>
             <div className="text-xs text-gray-600 uppercase">
-              {item.currency}
+              {formatCurrency()}
             </div>
           </div>
         </div>
@@ -128,7 +148,7 @@ function ResultCard({ item, reqId, onInstallationClick }: ResultCardProps) {
             <button
               onClick={handleInstallationClick}
               className="w-full bg-gradient-to-r from-emerald-600 to-emerald-700 text-white py-2.5 sm:py-3 rounded-xl font-bold hover:from-emerald-700 hover:to-emerald-800 transition-all duration-200 shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 text-sm sm:text-base"
-              aria-label={`${t('results.actions.installation')} - ${decodedTitle}`}
+              aria-label={`${t('results.actions.installation')} - ${decodedTitleHebrew || decodedTitle}`}
             >
               {t('results.actions.installation')}
             </button>

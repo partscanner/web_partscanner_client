@@ -2,8 +2,10 @@
 export interface MarketplaceItem {
   url: string; // required for navigation
   title: string; // may include HTML entities like &amp;
+  titleHebrew?: string; // Hebrew translation of the product title
   image?: string; // optional image URL
   price: string; // formatted price string like "US$ 26-99" or "$139.99"
+  priceILS?: number; // Price converted to Israeli shekels (ILS)
   currency: string; // ISO currency code
   id?: string | null; // optional item ID for analytics
   source: 'amazon' | 'ebay' | 'temu' | 'aliexpress' | 'madeinchina'; // provider key
