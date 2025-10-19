@@ -9,6 +9,12 @@ export interface MarketplaceItem {
   currency: string; // ISO currency code
   id?: string | null; // optional item ID for analytics
   source: 'amazon' | 'ebay' | 'temu' | 'aliexpress' | 'madeinchina'; // provider key
+  shippingStatus?: string; // e.g., "Ships to Israel", "Fast delivery"
+  deliveryPhrase?: string; // e.g., "Arrives by Tue, Nov 5"
+  shippingPriceUSD?: number | string;
+  deliveryPriceUSD?: number | string;
+  shippingPrice?: number | string; // fallback if API sends non-USD
+  deliveryPrice?: number | string; // fallback if API sends non-USD
 }
 
 // Vehicle parts breakdown from backend

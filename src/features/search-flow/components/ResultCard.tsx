@@ -1,8 +1,10 @@
 import React, { useCallback } from 'react';
-import { ExternalLink, ShoppingCart } from 'lucide-react';
+import { ExternalLink, ShoppingCart, Truck } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { MarketplaceItem } from '../../../services/platform-search/types';
 import { decodeHtmlEntities, getFallbackImage, trackProductClick } from '../../../utils/htmlDecode';
+import { formatUSD } from '../../../utils/formatUSD';
+import '../../../ui/card.css';
 
 /**
  * Returns platform-specific badge styling and display name for visual identification
@@ -54,6 +56,29 @@ function ResultCard({ item, reqId, onInstallationClick }: ResultCardProps) {
     return item.currency;
   };
 
+
+  // Helper function for USD price parsing
+  const parseUSD = (raw: unknown) => {
+    if (typeof raw === 'number') return Number.isFinite(raw) ? raw : null;
+    if (typeof raw === 'string') {
+      const n = Number(raw.replace(/[^0-9.\-]/g, ''));
+      return Number.isFinite(n) ? n : null;
+    }
+    return null;
+  };
+
+  // Helper function for shipping info computation
+  const getShippingInfo = (item: MarketplaceItem) => {
+    const primaryText = item.deliveryPhrase ?? null;     // deliveryPhrase is PRIMARY (must be visible)
+    const secondaryText = item.shippingStatus ?? null;   // optional, lighter second line
+    const priceUSD =
+      parseUSD(item.shippingPriceUSD) ??
+      parseUSD(item.deliveryPriceUSD) ??
+      parseUSD(item.shippingPrice) ??
+      parseUSD(item.deliveryPrice);
+    return { primaryText, secondaryText, priceUSD };
+  };
+
   // Memoize click handlers
   const handleCardClick = useCallback(() => {
     // Track analytics and open product URL
@@ -84,47 +109,45 @@ function ResultCard({ item, reqId, onInstallationClick }: ResultCardProps) {
 
   return (
     <article
-      className="group bg-white border border-gray-200 rounded-2xl overflow-hidden shadow-sm hover:shadow-xl hover:scale-[1.02] transition-all duration-300 ease-out flex flex-col h-full cursor-pointer"
+      className="
+        cp-card flex h-full flex-col rounded-3xl border border-gray-200 bg-white
+        shadow-sm dark:border-neutral-800 dark:bg-neutral-900 cursor-pointer
+      "
       onClick={handleCardClick}
       aria-label={`${decodedTitleHebrew || decodedTitle} - ${platformInfo.name}`}
     >
-      {/* Product image with platform badge */}
-      <div className="relative overflow-hidden flex-shrink-0">
-        <img
-          src={safeImageUrl}
-          alt={decodedTitleHebrew || decodedTitle}
-          className="w-full h-48 sm:h-52 lg:h-56 object-cover group-hover:scale-105 transition-transform duration-300 ease-out"
-          loading="lazy"
-          onError={(e) => {
-            // Fallback to safe image on error
-            (e.target as HTMLImageElement).src = getFallbackImage(item.source);
-          }}
-        />
-
-        {/* Platform identification badge */}
-        <div className="absolute top-3 right-3">
-          <span className={`inline-flex items-center px-3 py-1.5 rounded-full text-xs font-bold shadow-lg ${platformInfo.style}`}>
-            {platformInfo.name}
-          </span>
+      {/* Image */}
+      <div className="relative p-3">
+        {/* marketplace badge (top corner) */}
+        <span
+          className="
+            absolute top-3 start-3 rounded-full bg-blue-600/90 px-2 py-0.5 text-xs
+            font-semibold text-white shadow-sm
+          "
+        >
+          {platformInfo.name}
+        </span>
+        <div className="aspect-[4/3] w-full overflow-hidden rounded-2xl bg-white">
+          <img
+            src={safeImageUrl}
+            alt={decodedTitleHebrew || decodedTitle}
+            className="h-full w-full object-contain"
+            loading="lazy"
+            onError={(e) => {
+              // Fallback to safe image on error
+              (e.target as HTMLImageElement).src = getFallbackImage(item.source);
+            }}
+          />
         </div>
-
-        {/* Item ID badge (for debugging if available) */}
-        {/* {item.id && process.env.NODE_ENV === 'development' && (
-          <div className="absolute bottom-3 left-3">
-            <span className="inline-flex px-2 py-1 rounded-md text-xs bg-black bg-opacity-50 text-white font-mono">
-              ID: {item.id}
-            </span>
-          </div>
-        )} */}
       </div>
 
-      {/* Card content */}
-      <div className="p-4 sm:p-5 flex flex-col flex-grow">
-        {/* Product title with proper decoding and Hebrew support */}
+      {/* Content */}
+      <div className="flex flex-1 flex-col gap-3 px-4 pb-4">
+        {/* Title */}
         <h3
-          className={`text-base sm:text-lg font-bold text-gray-900 leading-tight line-clamp-2 group-hover:text-blue-600 transition-colors mb-3 ${decodedTitleHebrew ? 'text-right' : ''
-            }`}
+          className="line-clamp-2 text-sm font-semibold leading-5 text-gray-900 dark:text-gray-100"
           dir={decodedTitleHebrew ? 'rtl' : 'ltr'}
+          title={decodedTitleHebrew || decodedTitle}
         >
           {decodedTitleHebrew || decodedTitle}
         </h3>
@@ -141,24 +164,101 @@ function ResultCard({ item, reqId, onInstallationClick }: ResultCardProps) {
           </div>
         </div>
 
-        {/* Action buttons aligned at bottom using mt-auto */}
-        <div className="grid grid-cols-1 gap-3 mt-auto pt-2">
-          {/* Installation button (optional) */}
-          {onInstallationClick && (
-            <button
-              onClick={handleInstallationClick}
-              className="w-full bg-gradient-to-r from-emerald-600 to-emerald-700 text-white py-2.5 sm:py-3 rounded-xl font-bold hover:from-emerald-700 hover:to-emerald-800 transition-all duration-200 shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 text-sm sm:text-base"
-              aria-label={`${t('results.actions.installation')} - ${decodedTitleHebrew || decodedTitle}`}
-            >
-              {t('results.actions.installation')}
-            </button>
-          )}
+        {/* Shipping info - final implementation */}
+        {(() => {
+          const { primaryText, secondaryText, priceUSD } = getShippingInfo(item);
+          if (!primaryText && !secondaryText && priceUSD == null) return null;
 
-          {/* Go to product button - uses the whole card click now */}
-          <div className="flex items-center justify-center gap-2 text-gray-600 text-sm">
-            <ShoppingCart className="w-4 h-4" />
-            <span>{t('results.actions.clickToOpen', 'Click to open product')}</span>
-            <ExternalLink className="w-4 h-4" />
+          const hasDelivery = Boolean(primaryText);
+          const hasStatusOnly = !primaryText && Boolean(secondaryText);
+          const hasAnyText = hasDelivery || hasStatusOnly;
+
+          const usdAmount = priceUSD != null
+            ? `USD ${formatUSD(priceUSD).replace('$', '')}`
+            : null;
+
+          const labelOnlyPrice = !hasAnyText && priceUSD != null;
+
+          return (
+            <div className="mt-2">
+              <div
+                className="
+                  flex items-start gap-2 rounded-2xl bg-gray-50 px-3 py-2
+                  ring-1 ring-gray-200 shadow-sm dark:bg-neutral-800/70 dark:ring-neutral-700
+                "
+                dir="auto"
+              >
+                <Truck className="mt-0.5 h-4 w-4 shrink-0 text-gray-700 dark:text-gray-300" aria-hidden="true" />
+
+                {/* Text column */}
+                <div className="min-w-0 flex-1">
+                  {labelOnlyPrice ? (
+                    <div className="truncate text-sm font-medium text-gray-900 dark:text-gray-100">Shipping</div>
+                  ) : hasDelivery ? (
+                    <>
+                      <div
+                        className="truncate text-sm font-medium text-gray-900 dark:text-gray-100"
+                        title={primaryText!}
+                      >
+                        {primaryText}
+                      </div>
+                      {secondaryText && (
+                        <div
+                          className="truncate text-xs text-gray-600 dark:text-gray-400"
+                          title={secondaryText}
+                        >
+                          {secondaryText}
+                        </div>
+                      )}
+                    </>
+                  ) : (
+                    /* STATUS-ONLY: promote status to primary styling */
+                    <div
+                      className="truncate text-sm font-medium text-gray-900 dark:text-gray-100"
+                      title={secondaryText!}
+                    >
+                      {secondaryText}
+                    </div>
+                  )}
+                </div>
+
+                {/* USD price badge (optional) — RTL-safe align */}
+                {usdAmount && (
+                  <span
+                    className="
+                      ms-auto rounded-full bg-white px-2.5 py-1 text-xs font-semibold
+                      text-gray-800 ring-1 ring-gray-200 dark:bg-neutral-900 dark:text-gray-200 dark:ring-neutral-700
+                    "
+                    title={usdAmount}
+                  >
+                    {usdAmount}
+                  </span>
+                )}
+              </div>
+            </div>
+          );
+        })()}
+
+        {/* Actions (leave as-is but ensure spacing) */}
+        <div className="mt-auto">
+          <div className="grid grid-cols-1 gap-3 pt-2">
+            {/* Installation button (optional) */}
+            {onInstallationClick && (
+              <button
+                onClick={handleInstallationClick}
+                className="w-full bg-gradient-to-r from-emerald-600 to-emerald-700 text-white py-2.5 sm:py-3 rounded-xl font-bold hover:from-emerald-700 hover:to-emerald-800 transition-all duration-200 shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 text-sm sm:text-base"
+                aria-label={`${t('results.actions.installation')} - ${decodedTitleHebrew || decodedTitle}`}
+              >
+                {t('results.actions.installation')}
+              </button>
+            )}
+
+            {/* Go to product button - uses the whole card click now */}
+            <div className="flex items-center justify-center gap-2 text-gray-600 text-sm">
+              <ShoppingCart className="w-4 h-4" />
+              <span>{t('results.actions.clickToOpen', 'Click to open product')}</span>
+              <ExternalLink className="w-4 h-4" />
+            </div>
           </div>
         </div>
       </div>
@@ -175,6 +275,8 @@ export default React.memo(ResultCard, (prevProps, nextProps) => {
     prevProps.item.source === nextProps.item.source &&
     prevProps.item.url === nextProps.item.url &&
     prevProps.item.id === nextProps.item.id &&
+    prevProps.item.shippingStatus === nextProps.item.shippingStatus &&
+    prevProps.item.deliveryPhrase === nextProps.item.deliveryPhrase &&
     prevProps.reqId === nextProps.reqId &&
     prevProps.onInstallationClick === nextProps.onInstallationClick
   );
