@@ -175,7 +175,11 @@
       "boundary": {
         "title": "System Error",
         "message": "The application encountered a problem. We're working on fixing this issue.",
-        "help": "If the problem persists, please refresh the page or contact support."
+        "help": "If the problem persists, please refresh the page or contact support.",
+        "close": "Close",
+        "ok": "OK", 
+        "cancel": "Cancel",
+        "back": "Back"
       }
     },
     "success": "Success",
@@ -199,12 +203,6 @@
       "retrying": "Trying Again...",
       "help": "If the problem persists, please contact technical support."
     }
-  },
-  "common": {
-    "close": "Close",
-    "ok": "OK", 
-    "cancel": "Cancel",
-    "back": "Back"
   },
   "platform": {
     "amazon": "Amazon",
