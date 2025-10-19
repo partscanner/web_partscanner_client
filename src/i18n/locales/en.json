@@ -158,6 +158,13 @@
       "current": "Current"
     }
   },
+  "step4": {
+    "comingSoon": "Coming soon…",
+    "description": "We're finishing this screen. In the meantime you can return to the start of the search."
+  },
+  "actions": {
+    "backToStart": "Back to search"
+  },
   "common": {
     "loading": "Loading...",
     "error": {

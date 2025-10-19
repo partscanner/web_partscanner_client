@@ -158,6 +158,13 @@
       "current": "נוכחי"
     }
   },
+  "step4": {
+    "comingSoon": "בקרוב…",
+    "description": "אנחנו משלימים את המסך הזה. בינתיים אפשר לחזור להתחלת החיפוש."
+  },
+  "actions": {
+    "backToStart": "חזרה לחיפוש"
+  },
   "common": {
     "loading": "טוען...",
     "error": {

@@ -1,47 +1,47 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { ArrowRight, RefreshCw } from 'lucide-react';
 import { useSearchContext } from '../context/SearchProvider';
-import { mockMechanics, type MockMechanic } from '../installation/mock/mechanics';
-import MechanicGrid from '../installation/MechanicGrid';
-import Popup from '../../../components/Popup';
+// import { mockMechanics, type MockMechanic } from '../installation/mock/mechanics';
+// import MechanicGrid from '../installation/MechanicGrid';
+// import Popup from '../../../components/Popup';
 
 export default function Installation() {
   const { t } = useTranslation();
-  const { state, dispatch } = useSearchContext();
-  const [showThankYouPopup, setShowThankYouPopup] = useState(false);
-  const [selectedMechanic, setSelectedMechanic] = useState<MockMechanic | null>(null);
+  const { dispatch } = useSearchContext();
+  // const [showThankYouPopup, setShowThankYouPopup] = useState(false);
+  // const [selectedMechanic, setSelectedMechanic] = useState<MockMechanic | null>(null);
 
-  const handleContact = (mechanic: MockMechanic) => {
-    setSelectedMechanic(mechanic);
-    setShowThankYouPopup(true);
-  };
+  // const handleContact = (mechanic: MockMechanic) => {
+  //   setSelectedMechanic(mechanic);
+  //   setShowThankYouPopup(true);
+  // };
 
-  const handleFinish = () => {
-    // Navigate to Step 1 and close popup
-    setShowThankYouPopup(false);
-    setSelectedMechanic(null);
-    dispatch({ type: 'RESET_FLOW' });
-  };
+  // const handleFinish = () => {
+  //   // Navigate to Step 1 and close popup
+  //   setShowThankYouPopup(false);
+  //   setSelectedMechanic(null);
+  //   dispatch({ type: 'RESET_FLOW' });
+  // };
 
-  const handleClose = () => {
-    // Just close popup, stay on current page
-    setShowThankYouPopup(false);
-    setSelectedMechanic(null);
-  };
+  // const handleClose = () => {
+  //   // Just close popup, stay on current page
+  //   setShowThankYouPopup(false);
+  //   setSelectedMechanic(null);
+  // };
 
-  const goBack = () => {
-    dispatch({ type: 'SET_STEP', step: 'RESULTS' });
-  };
+  // const goBack = () => {
+  //   dispatch({ type: 'SET_STEP', step: 'RESULTS' });
+  // };
 
-  const newSearch = () => {
+  const goBackToSearch = () => {
     dispatch({ type: 'RESET_FLOW' });
   };
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 to-orange-50" dir="rtl">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Header */}
+        {/* TODO(temporary): Step 4 (installers grid) disabled for MVP. Restore when providers are ready. */}
+        {/* 
         <div className="flex items-center justify-between mb-8">
           <div>
             <h1 className="text-3xl font-bold text-gray-900 mb-2">
@@ -71,10 +71,8 @@ export default function Installation() {
           </div>
         </div>
 
-        {/* Mechanics Grid */}
         <MechanicGrid mechanics={mockMechanics} onContact={handleContact} />
 
-        {/* Persistent Thank You Popup */}
         {showThankYouPopup && (
           <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
             <div className="bg-white dark:bg-neutral-800 rounded-2xl shadow-xl max-w-md w-full p-6">
@@ -104,6 +102,31 @@ export default function Installation() {
             </div>
           </div>
         )}
+        */}
+
+        {/* Temporary Coming Soon Placeholder */}
+        <section
+          className="min-h-[50vh] flex flex-col items-center justify-center text-center gap-6 px-4"
+          dir="rtl"
+          data-testid="step4-coming-soon"
+        >
+          <div className="bg-white rounded-2xl shadow-lg p-8 max-w-md w-full">
+            <h2 className="text-3xl font-bold text-gray-900 mb-4">
+              {t('step4.comingSoon')}
+            </h2>
+            <p className="text-gray-600 mb-6">
+              {t('step4.description')}
+            </p>
+
+            <button
+              onClick={goBackToSearch}
+              data-testid="back-to-start"
+              className="w-full px-6 py-3 rounded-2xl shadow-md hover:shadow-lg transition-all font-medium bg-blue-600 text-white hover:bg-blue-700"
+            >
+              {t('actions.backToStart')}
+            </button>
+          </div>
+        </section>
       </div>
     </div>
   );
