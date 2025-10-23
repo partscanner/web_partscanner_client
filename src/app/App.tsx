@@ -1,5 +1,5 @@
 import React, { Suspense } from 'react';
-import { Settings, CheckCircle } from 'lucide-react';
+import { CheckCircle } from 'lucide-react';
 import { SearchProvider, useSearchContext } from '../features/search-flow/context/SearchProvider';
 import { Stepper } from '../ui/Stepper.tsx';
 import VehicleInput from '../features/search-flow/steps/VehicleInput.tsx';
@@ -7,7 +7,36 @@ import PartSelection from '../features/search-flow/steps/PartSelection.tsx';
 import Results from '../features/search-flow/steps/Results.tsx';
 import Popup from '../components/Popup.tsx';
 import AppErrorBoundary from '../ui/AppErrorBoundary.tsx';
+import { BrandLockup } from '../components/brand';
 // import { DebugPanel } from '../components/DebugPanel.tsx';
+
+// Responsive BrandLockup component that adjusts size based on screen width
+function ResponsiveBrandLockup({ onHomeClick }: { onHomeClick?: () => void }) {
+  return (
+    <>
+      {/* Mobile: size="sm" (≤480px) */}
+      <BrandLockup
+        size="sm"
+        className="block sm:hidden"
+        onHomeClick={onHomeClick}
+      />
+
+      {/* Tablet: size="lg" (768-1279px) */}
+      <BrandLockup
+        size="lg"
+        className="hidden sm:block xl:hidden"
+        onHomeClick={onHomeClick}
+      />
+
+      {/* Desktop: size="xl" (≥1280px) */}
+      <BrandLockup
+        size="xl"
+        className="hidden xl:block"
+        onHomeClick={onHomeClick}
+      />
+    </>
+  );
+}
 
 // Lazy load the Installation component (non-critical for initial loading)
 const Installation = React.lazy(() => import('../features/search-flow/steps/Installation.tsx'));
@@ -15,10 +44,6 @@ const Installation = React.lazy(() => import('../features/search-flow/steps/Inst
 function FlowRouter() {
   const { state, dispatch } = useSearchContext();
 
-  const handleStepError = () => {
-    // Reset to vehicle input on component error
-    dispatch({ type: 'SET_STEP', step: 'VEHICLE_INPUT' })
-  }
 
   return (
     <>
@@ -84,28 +109,40 @@ function FlowRouter() {
   );
 }
 
+function AppHeader() {
+  const { dispatch } = useSearchContext();
+
+  return (
+    <header className="bg-white shadow-lg border-b-2 border-blue-100">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="flex justify-between items-center h-20">
+          <div className="contents">
+            <ResponsiveBrandLockup 
+              onHomeClick={() => {
+                // Reset to vehicle input step when clicking brand
+                dispatch({ type: 'SET_STEP', step: 'VEHICLE_INPUT' });
+              }}
+            />
+          </div>
+          <div className="flex-1 min-w-0 flex justify-center">
+            <Stepper />
+          </div>
+          <nav className="hidden md:flex space-x-8 space-x-reverse flex-shrink-0">
+            {/* El botón "חיפוש חדש" ahora vive dentro de cada step según convenga */}
+          </nav>
+        </div>
+      </div>
+    </header>
+  );
+}
+
 export default function App() {
   return (
     <AppErrorBoundary enableLogging={true}>
       <SearchProvider>
         <div className="min-h-screen bg-gradient-to-br from-blue-50 to-orange-50" dir="rtl">
           {/* Header */}
-          <header className="bg-white shadow-lg border-b-2 border-blue-100">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-              <div className="flex justify-between items-center h-16">
-                <div className="flex items-center space-x-4 space-x-reverse">
-                  <div className="flex items-center space-x-2 space-x-reverse">
-                    <Settings className="h-8 w-8 text-blue-600" />
-                    <span className="text-2xl font-bold text-gray-800">חיפוש חלקי רכב</span>
-                  </div>
-                </div>
-                <Stepper />
-                <nav className="hidden md:flex space-x-8 space-x-reverse">
-                  {/* El botón “חיפוש חדש” ahora vive dentro de cada step según convenga */}
-                </nav>
-              </div>
-            </div>
-          </header>
+          <AppHeader />
 
           {/* Main */}
           <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
@@ -159,7 +196,7 @@ export default function App() {
             </div>
           </footer>
         </div>
-        
+
         {/* Dev-only Debug Panel */}
         {/* <DebugPanel /> */}
       </SearchProvider>
