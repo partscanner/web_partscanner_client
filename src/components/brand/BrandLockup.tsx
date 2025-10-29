@@ -52,29 +52,29 @@ export default function BrandLockup({
 
     return (
         <button
-          onClick={handleClick}
-          className={`
+            onClick={handleClick}
+            className={`
             !inline-flex !flex-row items-center justify-end flex-nowrap whitespace-nowrap
             transition-all duration-200 hover:opacity-80 focus:opacity-80 focus:outline-none
             focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 rounded-lg p-1 -m-1 bg-transparent border-none cursor-pointer
             ${sizeConfig.container} ${className}
           `}
-          aria-label="PartWorld — חלקים לרכב מכל העולם"
+            aria-label="PartWorld — חלקים לרכב מכל העולם"
         >
-          <img
-            src={markImage}
-            alt="PartWorld mark"
-            className={`${sizeConfig.mark} !w-auto object-contain flex-none align-middle shrink-0`}
-            decoding="async"
-            loading="eager"
-          />
-          <img
-            src={wordmarkImage}
-            alt="PartWorld — חלקים לרכב מכל העולם"
-            className={`${sizeConfig.wordmark} !w-auto object-contain flex-none align-middle shrink-0`}
-            decoding="async"
-            loading="eager"
-          />
+            <img
+                src={markImage}
+                alt="PartWorld mark"
+                className={`${sizeConfig.mark} !w-auto object-contain flex-none align-middle shrink-0`}
+                decoding="async"
+                loading="eager"
+            />
+            <img
+                src={wordmarkImage}
+                alt="PartWorld — חלקים לרכב מכל העולם"
+                className={`${sizeConfig.wordmark} !w-auto object-contain flex-none align-middle shrink-0`}
+                decoding="async"
+                loading="eager"
+            />
         </button>
-      );
+    );
 }

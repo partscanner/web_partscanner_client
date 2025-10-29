@@ -14,29 +14,21 @@ import { BrandLockup } from '../components/brand';
 function ResponsiveBrandLockup({ onHomeClick }: { onHomeClick?: () => void }) {
   return (
     <>
-      {/* Mobile: size="sm" (≤480px) */}
-      <BrandLockup
-        size="sm"
-        className="sm:hidden"
-        onHomeClick={onHomeClick}
-      />
+      <span className="inline-flex sm:hidden">
+        <BrandLockup size="sm" onHomeClick={onHomeClick} />
+      </span>
 
-      {/* Tablet: size="lg" (768-1279px) */}
-      <BrandLockup
-        size="lg"
-        className="hidden sm:inline-flex xl:hidden"
-        onHomeClick={onHomeClick}
-      />
+      <span className="hidden sm:inline-flex xl:hidden">
+        <BrandLockup size="lg" onHomeClick={onHomeClick} />
+      </span>
 
-      {/* Desktop: size="xl" (≥1280px) */}
-      <BrandLockup
-        size="xl"
-        className="hidden xl:inline-flex"
-        onHomeClick={onHomeClick}
-      />
+      <span className="hidden xl:inline-flex">
+        <BrandLockup size="xl" onHomeClick={onHomeClick} />
+      </span>
     </>
   );
 }
+
 
 // Lazy load the Installation component (non-critical for initial loading)
 const Installation = React.lazy(() => import('../features/search-flow/steps/Installation.tsx'));
