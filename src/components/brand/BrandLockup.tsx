@@ -9,22 +9,22 @@ export interface BrandLockupProps {
 
 const sizeClasses = {
     sm: {
-        container: 'gap-3',
+        container: 'gap-1',
         mark: 'h-8',
         wordmark: 'h-6'
     },
     md: {
-        container: 'gap-4',
+        container: 'gap-2',
         mark: 'h-10',
         wordmark: 'h-8'
     },
     lg: {
-        container: 'gap-5',
+        container: 'gap-3',
         mark: 'h-12',
         wordmark: 'h-10'
     },
     xl: {
-        container: 'gap-6',
+        container: 'gap-3',
         mark: 'h-16',
         wordmark: 'h-12'
     }
