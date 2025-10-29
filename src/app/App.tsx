@@ -17,21 +17,21 @@ function ResponsiveBrandLockup({ onHomeClick }: { onHomeClick?: () => void }) {
       {/* Mobile: size="sm" (≤480px) */}
       <BrandLockup
         size="sm"
-        className="block sm:hidden"
+        className="sm:hidden"
         onHomeClick={onHomeClick}
       />
 
       {/* Tablet: size="lg" (768-1279px) */}
       <BrandLockup
         size="lg"
-        className="hidden sm:block xl:hidden"
+        className="hidden sm:inline-flex xl:hidden"
         onHomeClick={onHomeClick}
       />
 
       {/* Desktop: size="xl" (≥1280px) */}
       <BrandLockup
         size="xl"
-        className="hidden xl:block"
+        className="hidden xl:inline-flex"
         onHomeClick={onHomeClick}
       />
     </>
@@ -117,7 +117,7 @@ function AppHeader() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center h-20">
           <div className="contents">
-            <ResponsiveBrandLockup 
+            <ResponsiveBrandLockup
               onHomeClick={() => {
                 // Reset to vehicle input step when clicking brand
                 dispatch({ type: 'SET_STEP', step: 'VEHICLE_INPUT' });
