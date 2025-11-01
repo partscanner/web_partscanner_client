@@ -22,9 +22,9 @@ const getProviderDisplayName = (provider: string): string => {
     const names: Record<string, string> = {
         amazon: 'Amazon',
         ebay: 'eBay',
-        madeinchina: 'Made-in-China',
-        aliexpress: 'AliExpress',
-        temu: 'Temu'
+        // madeinchina: 'Made-in-China',
+        // aliexpress: 'AliExpress',
+        // temu: 'Temu'
     };
     return names[provider] || provider;
 };
@@ -47,7 +47,7 @@ export default function ResultList({ response, results, onInstallationClick }: R
                         </div>
                     </div>
                 </div>
-                
+
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 items-stretch">
                     {results.map((result, index) => (
                         <div key={`legacy-${index}`} className="p-4 bg-gray-100 rounded-lg">
@@ -69,7 +69,7 @@ export default function ResultList({ response, results, onInstallationClick }: R
 
     // Count total results across all providers
     const totalResults = Object.values(response.results).reduce(
-        (total, items) => total + items.length, 
+        (total, items) => total + items.length,
         0
     );
 
@@ -96,7 +96,7 @@ export default function ResultList({ response, results, onInstallationClick }: R
         <div className="space-y-8">
             {/* Search Summary Header */}
             {/* <div className="bg-white rounded-2xl shadow-lg p-6"> */}
-                {/* <div className="flex items-center justify-between mb-4">
+            {/* <div className="flex items-center justify-between mb-4">
                     <h2 className="text-2xl font-bold text-gray-800 flex items-center gap-3">
                         <Grid3X3 className="w-7 h-7 text-blue-600" />
                         {t('results.searchResults', 'Search Results')}
@@ -106,8 +106,8 @@ export default function ResultList({ response, results, onInstallationClick }: R
                     </div>
                 </div> */}
 
-                {/* Search Query Display */}
-                {/* <div className="bg-blue-50 rounded-xl p-4 mb-4">
+            {/* Search Query Display */}
+            {/* <div className="bg-blue-50 rounded-xl p-4 mb-4">
                     <div className="text-sm text-blue-600 font-medium mb-1">
                         {t('results.searchQuery', 'Search Query')}
                     </div>
@@ -123,8 +123,8 @@ export default function ResultList({ response, results, onInstallationClick }: R
                     )}
                 </div> */}
 
-                {/* Provider Summary */}
-                {/* <div className="flex flex-wrap gap-3">
+            {/* Provider Summary */}
+            {/* <div className="flex flex-wrap gap-3">
                     {PROVIDER_ORDER.map(provider => {
                         const items = response.results[provider] || [];
                         const hasError = response.errors?.[provider];

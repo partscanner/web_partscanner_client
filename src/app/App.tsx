@@ -143,7 +143,7 @@ export default function App() {
 
           {/* Footer */}
           <footer className="bg-gray-800 text-white mt-16">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+            <div className="max-w-5xl mx-auto px-3 sm:px-4 lg:px-5 py-12">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
                 <div>
                   <h4 className="text-xl font-semibold mb-4">חיפוש חלקי רכב</h4>
@@ -155,7 +155,7 @@ export default function App() {
                     מחובר למאגר הרכבים הממשלתי
                   </div>
                 </div>
-                <div>
+                {/* <div>
                   <h4 className="text-xl font-semibold mb-4">קישורים מהירים</h4>
                   <ul className="space-y-2 text-gray-300">
                     <li><a href="#" className="hover:text-white transition-colors">חיפוש מתקדם</a></li>
@@ -163,17 +163,17 @@ export default function App() {
                     <li><a href="#" className="hover:text-white transition-colors">שאלות נפוצות</a></li>
                     <li><a href="#" className="hover:text-white transition-colors">תנאי שימוש</a></li>
                   </ul>
-                </div>
+                </div> */}
                 <div>
                   <h4 className="text-xl font-semibold mb-4">צור קשר</h4>
                   <div className="space-y-2 text-gray-300">
                     <div className="flex items-center">
                       <span className="w-5 h-5 ml-2 inline-block">📞</span>
-                      <span>03-1234567</span>
+                      <span>050-3347678</span>
                     </div>
                     <div className="flex items-center">
                       <span className="w-5 h-5 ml-2 inline-block">✉️</span>
-                      <span>info@carparts.co.il</span>
+                      <span>admin@partsworld.co.il</span>
                     </div>
                     <div className="flex items-center">
                       <span className="w-5 h-5 ml-2 inline-block">📍</span>
@@ -183,7 +183,7 @@ export default function App() {
                 </div>
               </div>
               <div className="border-t border-gray-700 mt-8 pt-8 text-center text-gray-400">
-                <p>&copy; 2024 חיפוש חלקי רכב. כל הזכויות שמורות.</p>
+                <p>&copy; 2025 חיפוש חלקי רכב. כל הזכויות שמורות.</p>
               </div>
             </div>
           </footer>

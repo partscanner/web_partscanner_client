@@ -1,5 +1,15 @@
 import React, { useCallback } from 'react';
-import { ExternalLink, ShoppingCart, Truck } from 'lucide-react';
+import {
+  ExternalLink,
+  ShoppingCart,
+  Truck,
+  CheckCircle2,
+  Package,
+  RefreshCw,
+  Box,
+  Wrench,
+  Info
+} from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { MarketplaceItem } from '../../../services/platform-search/types';
 import { decodeHtmlEntities, getFallbackImage, trackProductClick } from '../../../utils/htmlDecode';
@@ -13,12 +23,46 @@ const getPlatformInfo = (source: string) => {
   const platformMap: Record<string, { name: string, style: string }> = {
     amazon: { name: 'Amazon', style: 'bg-orange-500 text-white' },
     ebay: { name: 'eBay', style: 'bg-blue-500 text-white' },
-    temu: { name: 'Temu', style: 'bg-green-500 text-white' },
-    aliexpress: { name: 'AliExpress', style: 'bg-red-500 text-white' },
-    madeinchina: { name: 'Made-in-China', style: 'bg-yellow-600 text-white' }
+    // temu: { name: 'Temu', style: 'bg-green-500 text-white' },
+    // aliexpress: { name: 'AliExpress', style: 'bg-red-500 text-white' },
+    // madeinchina: { name: 'Made-in-China', style: 'bg-yellow-600 text-white' }
   };
 
   return platformMap[source.toLowerCase()] || { name: source, style: 'bg-gray-500 text-white' };
+};
+
+/**
+ * Returns color classes for condition chip based on condition value
+ * Uses tinted backgrounds with /90 opacity for glass effect
+ */
+const getConditionColor = (condition: string): string => {
+  const normalized = condition.toLowerCase().trim();
+  const colorMap: Record<string, string> = {
+    new: 'bg-emerald-500/90', // Success/Green tint
+    used: 'bg-gray-700/90', // Neutral/Gray tint
+    refurbished: 'bg-teal-500/90', // Info/Teal tint
+    'open-box': 'bg-amber-500/90', // Warning/Amber tint
+    'for-parts': 'bg-red-500/90', // Danger/Red tint
+  };
+
+  return colorMap[normalized] || 'bg-gray-600/90';
+};
+
+/**
+ * Returns icon component for condition chip based on condition value
+ */
+const getConditionIcon = (condition: string) => {
+  const normalized = condition.toLowerCase().trim();
+  const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
+    new: CheckCircle2,
+    used: Package,
+    refurbished: RefreshCw,
+    'open-box': Box,
+    'for-parts': Wrench,
+  };
+
+  const IconComponent = iconMap[normalized] || Info;
+  return <IconComponent className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />;
 };
 
 interface ResultCardProps {
@@ -118,7 +162,7 @@ function ResultCard({ item, reqId, onInstallationClick }: ResultCardProps) {
     >
       {/* Image */}
       <div className="relative p-3">
-        {/* marketplace badge (top corner) */}
+        {/* marketplace badge (top left corner) */}
         <span
           className="
             absolute top-3 start-3 rounded-full bg-blue-600/90 px-2 py-0.5 text-xs
@@ -127,7 +171,7 @@ function ResultCard({ item, reqId, onInstallationClick }: ResultCardProps) {
         >
           {platformInfo.name}
         </span>
-        <div className="aspect-[4/3] w-full overflow-hidden rounded-2xl bg-white">
+        <div className="aspect-[4/3] w-full overflow-hidden rounded-2xl bg-white relative">
           <img
             src={safeImageUrl}
             alt={decodedTitleHebrew || decodedTitle}
@@ -138,8 +182,75 @@ function ResultCard({ item, reqId, onInstallationClick }: ResultCardProps) {
               (e.target as HTMLImageElement).src = getFallbackImage(item.source);
             }}
           />
+          {/* Condition overlay chip - desktop: floats on image, mobile: hidden here (shown below) */}
+          {item.condition && (
+            <div
+              className={`
+                hidden sm:flex
+                absolute top-4 start-4 z-10
+                ${getConditionColor(item.condition)}
+                backdrop-blur-sm
+                rounded-full
+                text-white text-xs font-medium
+                px-2.5 py-1
+                shadow-medium
+                ring-1 ring-white/30
+                condition-chip
+                motion-safe:animate-[fadeIn_0.15s_ease-out,scaleUp_0.15s_ease-out]
+                hover:scale-105
+                transition-transform duration-150
+                max-w-[120px]
+              `}
+              title={item.condition}
+              aria-label={`Product condition: ${item.condition}`}
+              role="status"
+            >
+              <div className="flex items-center gap-1.5">
+                {getConditionIcon(item.condition)}
+                <span className="truncate whitespace-nowrap" title={item.condition}>
+                  {item.condition}
+                </span>
+              </div>
+            </div>
+          )}
         </div>
       </div>
+
+      {/* Condition chip for mobile - below image, above title */}
+      {item.condition && (
+        <div
+          className={`
+            flex sm:hidden
+            justify-center px-4 pb-2
+            condition-chip-mobile
+            motion-safe:animate-[fadeIn_0.15s_ease-out]
+          `}
+        >
+          <div
+            className={`
+              ${getConditionColor(item.condition)}
+              backdrop-blur-sm
+              rounded-full
+              text-white text-xs font-medium
+              px-3 py-1.5
+              shadow-medium
+              ring-1 ring-white/30
+              condition-chip
+              max-w-full
+            `}
+            title={item.condition}
+            aria-label={`Product condition: ${item.condition}`}
+            role="status"
+          >
+            <div className="flex items-center gap-1.5">
+              {getConditionIcon(item.condition)}
+              <span className="truncate whitespace-nowrap" title={item.condition}>
+                {item.condition}
+              </span>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Content */}
       <div className="flex flex-1 flex-col gap-3 px-4 pb-4">
@@ -277,6 +388,7 @@ export default React.memo(ResultCard, (prevProps, nextProps) => {
     prevProps.item.id === nextProps.item.id &&
     prevProps.item.shippingStatus === nextProps.item.shippingStatus &&
     prevProps.item.deliveryPhrase === nextProps.item.deliveryPhrase &&
+    prevProps.item.condition === nextProps.item.condition &&
     prevProps.reqId === nextProps.reqId &&
     prevProps.onInstallationClick === nextProps.onInstallationClick
   );

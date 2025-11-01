@@ -14,3 +14,20 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+
+/* Condition chip styles - Image overlay with glass effect */
+.condition-chip {
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+}
+
+/* Reduced motion support */
+@media (prefers-reduced-motion: reduce) {
+  .condition-chip {
+    animation: none !important;
+    transition: none !important;
+  }
+  
+  .condition-chip:hover {
+    transform: none !important;
+  }
+}

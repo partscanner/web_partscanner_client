@@ -1,5 +1,6 @@
 // Test setup for Vitest
 import '@testing-library/jest-dom';
+import { vi, beforeAll, afterAll } from 'vitest';
 
 // Mock window.open for navigation tests
 Object.defineProperty(window, 'open', {

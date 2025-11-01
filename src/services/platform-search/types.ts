@@ -15,6 +15,7 @@ export interface MarketplaceItem {
   deliveryPriceUSD?: number | string;
   shippingPrice?: number | string; // fallback if API sends non-USD
   deliveryPrice?: number | string; // fallback if API sends non-USD
+  condition?: string | null; // Product condition (e.g., "new", "used", "refurbished")
 }
 
 // Vehicle parts breakdown from backend
