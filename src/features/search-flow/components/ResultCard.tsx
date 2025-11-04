@@ -354,7 +354,7 @@ function ResultCard({ item, reqId, onInstallationClick }: ResultCardProps) {
         <div className="mt-auto">
           <div className="grid grid-cols-1 gap-3 pt-2">
             {/* Installation button (optional) */}
-            {onInstallationClick && (
+            {/* {onInstallationClick && (
               <button
                 onClick={handleInstallationClick}
                 className="w-full bg-gradient-to-r from-emerald-600 to-emerald-700 text-white py-2.5 sm:py-3 rounded-xl font-bold hover:from-emerald-700 hover:to-emerald-800 transition-all duration-200 shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 text-sm sm:text-base"
@@ -362,7 +362,7 @@ function ResultCard({ item, reqId, onInstallationClick }: ResultCardProps) {
               >
                 {t('results.actions.installation')}
               </button>
-            )}
+            )} */}
 
             {/* Go to product button - uses the whole card click now */}
             <div className="flex items-center justify-center gap-2 text-gray-600 text-sm">
