@@ -15,11 +15,12 @@ export function usePartSelection() {
     }, [state.vehicleInfo, dispatch]);
 
     // Category selection logic
-    const selectCategory = useCallback((categoryId: string) => {
+    const selectCategory = useCallback((categoryId: string, categoryLabel: string) => {
         dispatch({ type: 'SET_SELECTED_CATEGORY', id: categoryId });
-        const category = partCategories.find(c => c.id === categoryId);
-        if (category) {
-            dispatch({ type: 'SET_PART_QUERY', value: category.name });
+        // Use the translated label directly from the component
+        const safeCategoryLabel = String(categoryLabel || '').trim();
+        if (safeCategoryLabel) {
+            dispatch({ type: 'SET_PART_QUERY', value: safeCategoryLabel });
         }
     }, [dispatch]);
 
@@ -42,7 +43,9 @@ export function usePartSelection() {
     const executeSearch = useCallback(async () => {
         const { selectedPlatforms, partQuery, vehicleInfo } = state;
 
-        if (!partQuery.trim()) return;
+        // String-safe trim check
+        const safeQuery = String(partQuery || '').trim();
+        if (!safeQuery) return;
         if (!selectedPlatforms.length) return;
 
         // Clear previous results and set loading state - fresh search every time
@@ -76,7 +79,7 @@ export function usePartSelection() {
             // NEW: Single call to aggregated marketplace search returning full response
             // Backend handles all provider orchestration and OEM logic
             const searchResponse = await PlatformSearchService.searchMarketplaces(
-                partQuery,
+                safeQuery,
                 vehicleInfo
             );
 
@@ -137,7 +140,7 @@ export function usePartSelection() {
         clearError,
 
         // Computed values
-        canSearch: Boolean(state.partQuery.trim() && state.selectedPlatforms.length),
+        canSearch: Boolean(String(state.partQuery || '').trim() && state.selectedPlatforms.length),
         categories: partCategories
     };
 }

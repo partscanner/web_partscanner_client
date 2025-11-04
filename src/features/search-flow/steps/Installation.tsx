@@ -38,7 +38,7 @@ export default function Installation() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-orange-50" dir="rtl">
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-orange-50">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* TODO(temporary): Step 4 (installers grid) disabled for MVP. Restore when providers are ready. */}
         {/* 
@@ -107,7 +107,6 @@ export default function Installation() {
         {/* Temporary Coming Soon Placeholder */}
         <section
           className="min-h-[50vh] flex flex-col items-center justify-center text-center gap-6 px-4"
-          dir="rtl"
           data-testid="step4-coming-soon"
         >
           <div className="bg-white rounded-2xl shadow-lg p-8 max-w-md w-full">

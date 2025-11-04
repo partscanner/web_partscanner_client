@@ -17,9 +17,11 @@
       "model": "דגם",
       "subModel": "תת דגם",
       "year": "שנת ייצור",
-      "chassisNumber": "מספר שלדה"
+      "chassisNumber": "מספר שלדה",
+      "fuelType": "דלק"
     },
     "error": {
+      "title": "שגיאה בחיפוש רכב",
       "notFound": "לא נמצא רכב עבור מספר הרישוי שהוזן. אנא בדוק את המספר ונסה שוב.",
       "server": "שגיאת שרת פנימית. אנא נסה שוב מאוחר יותר.",
       "validation": "מספר רכב לא תקין. הכנס מספר בן 7-8 ספרות.",
@@ -48,7 +50,19 @@
       "searchingButton": "מחפש בכל הפלטפורמות...",
       "popularCategories": "קטגוריות פופולריות",
       "allCategories": "כל הקטגוריות",
-      "partNotFoundTitle": "חלק לא נמצא"
+      "partNotFoundTitle": "חלק לא נמצא",
+      "brakes": "בלמים",
+      "filters": "פילטרים",
+      "engine": "מנוע",
+      "electrical": "חשמל",
+      "tires": "צמיגים",
+      "oils": "שמנים",
+      "suspension": "מתלים",
+      "exhaust": "פליטה",
+      "cooling": "קירור",
+      "transmission": "תיבת הילוכים",
+      "body": "מרכב",
+      "interior": "פנים"
     }
   },
   "results": {
@@ -210,5 +224,17 @@
     "temu": "Temu",
     "aliexpress": "AliExpress",
     "madeinchina": "Made-in-China"
+  },
+  "footer": {
+    "title": "חיפוש חלקי רכב",
+    "description": "הפלטפורמה המובילה לחיפוש חלקי רכב בישראל. מצא את החלק שאתה מחפש במחירים הטובים ביותר.",
+    "governmentConnection": "מחובר למאגר הרכבים הממשלתי",
+    "contact": {
+      "title": "צור קשר",
+      "phone": "050-3347678",
+      "email": "admin@partsworld.co.il",
+      "location": "תל אביב, ישראל"
+    },
+    "copyright": "© 2025 חיפוש חלקי רכב. כל הזכויות שמורות."
   }
 }

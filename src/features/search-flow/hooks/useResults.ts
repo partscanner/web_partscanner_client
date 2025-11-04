@@ -56,7 +56,9 @@ export function useResults() {
     }, [dispatch, platforms, state.selectedPlatforms.length]);
 
     const handleSearch = useCallback(async () => {
-        if (!state.partQuery.trim()) return;
+        // String-safe trim check
+        const safeQuery = String(state.partQuery || '').trim();
+        if (!safeQuery) return;
 
         // Clear previous results before fresh search
         dispatch({ type: 'SET_RESULTS', results: [] });
@@ -79,7 +81,7 @@ export function useResults() {
             // NEW: Single call to aggregated marketplace search returning full response
             // Backend handles all provider orchestration, VIN privacy, and filtering
             const searchResponse = await PlatformSearchService.searchMarketplaces(
-                state.partQuery,
+                safeQuery,
                 state.vehicleInfo
             );
 
@@ -98,24 +100,24 @@ export function useResults() {
             // Store full response in new format
             dispatch({ type: 'SET_SEARCH_RESPONSE', response: searchResponse });
             dispatch({ type: 'SET_STEP', step: 'RESULTS' });
-            
+
         } catch (error) {
             console.error('Marketplace search error:', error);
-            
+
             // Preserve backend error message which includes request ID for debugging
             const errorMessage = error instanceof Error ? error.message : 'Search failed';
-            
+
             // Check if error contains a request ID for better UX
             const hasRequestId = errorMessage.includes('Ref:');
-            const userMessage = hasRequestId 
-                ? `Search failed. ${errorMessage}` 
+            const userMessage = hasRequestId
+                ? `Search failed. ${errorMessage}`
                 : 'No results found for this query. Please try a different part name or check your vehicle information.';
-            
-            dispatch({ 
-                type: 'SET_ERROR', 
+
+            dispatch({
+                type: 'SET_ERROR',
                 message: userMessage
             });
-            
+
         } finally {
             dispatch({ type: 'SET_LOADING', value: false });
         }
@@ -152,7 +154,8 @@ export function useResults() {
     }, [dispatch]);
 
     const handleRefreshSearch = useCallback(() => {
-        if (state.partQuery.trim()) {
+        const safeQuery = String(state.partQuery || '').trim();
+        if (safeQuery) {
             handleSearch();
         }
     }, [state.partQuery, handleSearch]);

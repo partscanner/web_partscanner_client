@@ -11,7 +11,7 @@ export default function PartCategoriesGrid({
     selectedCategoryId,
     onSelectCategory
 }: PartCategoriesGridProps) {
-    const { t } = useTranslation();
+    const { t, i18n } = useTranslation(); // i18n.language triggers re-render
 
     return (
         <div className="bg-white rounded-2xl shadow-xl p-8">
@@ -43,19 +43,23 @@ export default function PartCategoriesGrid({
                     {t('parts.selection.allCategories')}
                 </h2>
                 <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
-                    {partCategories.map(category => (
-                        <button
-                            key={category.id}
-                            onClick={() => onSelectCategory(category.id)}
-                            className={`p-3 rounded-lg border transition-all text-sm ${selectedCategoryId === category.id
-                                ? 'border-blue-500 bg-blue-50 text-blue-700'
-                                : 'border-gray-200 hover:border-gray-300 text-gray-700'
-                                }`}
-                        >
-                            <span className="ml-2">{category.icon}</span>
-                            {category.name}
-                        </button>
-                    ))}
+                    {partCategories.map(category => {
+                        const translatedLabel = t(category.nameKey);
+                        return (
+                            <button
+                                key={`${category.id}-${i18n.language}`} // Force re-render on language change
+                                onClick={() => onSelectCategory(category.id, translatedLabel)}
+                                className={`p-3 rounded-lg border transition-all text-sm ${selectedCategoryId === category.id
+                                    ? 'border-blue-500 bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300'
+                                    : 'border-gray-200 hover:border-gray-300 text-gray-700 dark:border-gray-700 dark:text-gray-300 dark:hover:border-gray-600'
+                                    }`}
+                                aria-pressed={selectedCategoryId === category.id}
+                            >
+                                <span className="me-2" aria-hidden="true">{category.icon}</span>
+                                <span>{translatedLabel}</span> {/* Use translated label */}
+                            </button>
+                        );
+                    })}
                 </div>
             </div>
         </div>

@@ -11,6 +11,7 @@ import {
   Info
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import hebrewOnlyI18n from '../../../i18n/hebrewOnly';
 import type { MarketplaceItem } from '../../../services/platform-search/types';
 import { decodeHtmlEntities, getFallbackImage, trackProductClick } from '../../../utils/htmlDecode';
 import { formatUSD } from '../../../utils/formatUSD';
@@ -77,7 +78,8 @@ interface ResultCardProps {
  * Features analytics tracking, HTML entity decoding, and proper URL navigation
  */
 function ResultCard({ item, reqId, onInstallationClick }: ResultCardProps) {
-  const { t } = useTranslation();
+  // Use Hebrew-only i18n instance to keep this component in Hebrew always
+  const { t } = useTranslation('translation', { i18n: hebrewOnlyI18n });
   const platformInfo = getPlatformInfo(item.source);
 
   // Decode HTML entities in title and get safe image

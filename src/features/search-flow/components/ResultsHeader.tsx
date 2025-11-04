@@ -24,7 +24,7 @@ export default function ResultsHeader({
                 onClick={onGoBack}
                 className="flex items-center text-gray-600 hover:text-gray-800 transition-colors"
             >
-                <ArrowRight className="w-5 h-5 ml-1" />
+                <ArrowRight className="w-5 h-5 me-1" />
                 {t('results.backToSearch')}
             </button>
 

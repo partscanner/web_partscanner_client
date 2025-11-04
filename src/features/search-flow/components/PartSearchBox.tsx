@@ -33,7 +33,7 @@ export default function PartSearchBox({
 
                 <button
                     onClick={onSearch}
-                    disabled={!partQuery.trim() || isLoading}
+                    disabled={!String(partQuery || '').trim() || isLoading}
                     className="w-full bg-gradient-to-r from-blue-600 to-orange-600 text-white px-8 py-4 rounded-xl font-semibold text-lg hover:from-blue-700 hover:to-orange-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-lg hover:shadow-xl"
                 >
                     {isLoading ? t('parts.selection.searchingButton') : t('parts.selection.searchButton')}
