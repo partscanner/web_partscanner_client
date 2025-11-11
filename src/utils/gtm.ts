@@ -13,10 +13,10 @@ declare global {
 
 export function initGTM(): void {
     // Only initialize in production
-    if (import.meta.env.MODE !== 'production') {
-        console.log('🔕 GTM disabled in development environment');
-        return;
-    }
+    // if (import.meta.env.MODE !== 'production') {
+    //     console.log('🔕 GTM disabled in development environment');
+    //     return;
+    // }
 
     // Initialize dataLayer
     window.dataLayer = window.dataLayer || [];
