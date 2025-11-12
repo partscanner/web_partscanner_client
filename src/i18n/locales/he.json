@@ -240,7 +240,7 @@
   "whatsapp": {
     "button": {
       "ariaLabel": "פתח צ'אט WhatsApp",
-      "accountName": "תמיכת PartsWorld",
+      "accountName": "תמיכת PartScanner",
       "statusMessage": "בדרך כלל עונים תוך דקות",
       "placeholder": "הקלד הודעה...",
       "prefill": "שלום, אני כאן כדי לעזור לך למצוא את החלק שאתה צריך לרכב שלך, כתוב לי לכל מה שאתה צריך!"

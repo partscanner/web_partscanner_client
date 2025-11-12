@@ -262,7 +262,7 @@ export const ENV = {
   // ... existing config
   whatsapp: {
     phoneNumber: import.meta.env.VITE_WHATSAPP_PHONE || '972503347678', // International format
-    accountName: import.meta.env.VITE_WHATSAPP_ACCOUNT_NAME || 'PartsWorld Support',
+    accountName: import.meta.env.VITE_WHATSAPP_ACCOUNT_NAME || 'PartScanner Support',
     statusMessage: import.meta.env.VITE_WHATSAPP_STATUS || 'Online', // Library prop
     chatMessage: 'whatsapp.defaultMessage', // i18n key (not env var)
     avatarUrl: import.meta.env.VITE_WHATSAPP_AVATAR || '/assets/brand/partworld/mark.png',
@@ -276,7 +276,7 @@ export const ENV = {
 ```bash
 # WhatsApp Configuration
 VITE_WHATSAPP_PHONE=972503347678              # +972-50-334-7678 (international format, no +)
-VITE_WHATSAPP_ACCOUNT_NAME=PartsWorld Support
+VITE_WHATSAPP_ACCOUNT_NAME=PartScanner Support
 VITE_WHATSAPP_STATUS=Online
 VITE_WHATSAPP_AVATAR=/assets/brand/partworld/mark.png  # Or full URL
 ```
@@ -484,7 +484,7 @@ npm run dev
   "whatsapp": {
     "button": {
       "ariaLabel": "Open WhatsApp chat",
-      "accountName": "PartsWorld Support",
+      "accountName": "PartScaner Support",
       "statusMessage": "Typically replies within minutes",
       "chatMessage": "Hello! 👋\n\nHow can we help you today?",
       "placeholder": "Type a message...",
@@ -508,7 +508,7 @@ npm run dev
   "whatsapp": {
     "button": {
       "ariaLabel": "פתח צ'אט WhatsApp",
-      "accountName": "תמיכת PartsWorld",
+      "accountName": "תמיכת PartScanner",
       "statusMessage": "בדרך כלל עונים תוך דקות",
       "chatMessage": "שלום! 👋\n\nכיצד נוכל לעזור לך היום?",
       "placeholder": "הקלד הודעה...",
@@ -965,7 +965,7 @@ npm install react-floating-whatsapp --save
 **File:** `.env` (local) and Vercel Environment Settings (production)
 ```bash
 VITE_WHATSAPP_PHONE=972503347678
-VITE_WHATSAPP_ACCOUNT_NAME=PartsWorld Support
+VITE_WHATSAPP_ACCOUNT_NAME=PartScanner Support
 VITE_WHATSAPP_STATUS=Online
 VITE_WHATSAPP_AVATAR=/assets/brand/partworld/mark.png
 ```
@@ -1336,7 +1336,7 @@ Add to Environment Variables section:
 | Variable | Default | Description |
 |----------|---------|-------------|
 | **VITE_WHATSAPP_PHONE** | `972503347678` | WhatsApp phone number (international format, no +) |
-| **VITE_WHATSAPP_ACCOUNT_NAME** | `PartsWorld Support` | Display name in chat |
+| **VITE_WHATSAPP_ACCOUNT_NAME** | `PartScanner Support` | Display name in chat |
 | **VITE_WHATSAPP_STATUS** | `Online` | Status message |
 | **VITE_WHATSAPP_AVATAR** | `/assets/brand/partworld/mark.png` | Avatar image path |
 ```
@@ -1578,7 +1578,7 @@ interface FloatingWhatsAppProps {
 ```tsx
 <FloatingWhatsApp
   phoneNumber="972503347678"
-  accountName="PartsWorld Support"
+  accountName="PartScanner Support"
   chatMessage="Hello! How can we help you?"
   statusMessage="Typically replies within minutes"
   placeholder="Type a message..."

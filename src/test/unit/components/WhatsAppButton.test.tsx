@@ -101,7 +101,7 @@ describe('WhatsAppButton', () => {
             renderWithI18n(<WhatsAppButton />);
 
             await waitFor(() => {
-                expect(screen.getByText('תמיכת PartsWorld')).toBeInTheDocument();
+                expect(screen.getByText('תמיכת PartScanner')).toBeInTheDocument();
             });
         });
 
