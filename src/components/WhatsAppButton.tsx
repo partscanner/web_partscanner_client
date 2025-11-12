@@ -82,6 +82,8 @@ export const WhatsAppButton: React.FC = () => {
         /* Input del footer (mantiene grid y alinea) */
         .floating-whatsapp-chatbox footer form .styles-module_input__WFb9L {
         margin: 0 3% !important;
+        direction: ${isRTL ? 'rtl' : 'ltr'} !important;
+        text-align: ${isRTL ? 'right' : 'left'} !important;
         }
 
         /* Form del footer (mantiene grid y alinea) */

@@ -4,12 +4,14 @@ import { ArrowRight, CheckCircle, Loader2 } from 'lucide-react';
 import { useVehicle } from '../hooks/useVehicle';
 import { useSearchContext } from '../context/SearchProvider';
 import VehicleInputField from '../components/VehicleInputField';
+import { useIsMobile } from '../../../hooks/useIsMobile';
 
 export default function VehicleInput() {
   const { t } = useTranslation();
   const { state, dispatch } = useSearchContext();
   const { validate, fetchInfo } = useVehicle();
   const { vehicleNumber, vehicleValidation, isLoading } = state;
+  const isMobile = useIsMobile();
 
   const onSubmit = async () => {
     if (!vehicleNumber.trim() || !vehicleValidation?.isValid) return;
@@ -33,7 +35,11 @@ export default function VehicleInput() {
         <div className="space-y-6">
           <VehicleInputField
             value={vehicleNumber}
-            placeholder={t('vehicle.input.placeholder')}
+            placeholder={t(
+              isMobile
+                ? 'vehicle.input.placeholderShort'
+                : 'vehicle.input.placeholder'
+            )}
             validation={vehicleValidation}
             onChange={(value) => {
               dispatch({ type: 'SET_VEHICLE_NUMBER', value });
