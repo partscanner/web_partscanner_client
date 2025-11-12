@@ -130,11 +130,11 @@ export const WhatsAppButton: React.FC = () => {
                     placeholder={t('whatsapp.button.placeholder')}
                     avatar={avatarImage}
                     notificationDelay={30}
-                    chatboxHeight={380}
+                    chatboxHeight={320}
                     allowClickAway={true}
                     allowEsc={true}
                     notification={true}
-                    notificationSound={false}
+                    notificationSound={true}
                     darkMode={false}
                     style={{
                         '--button-bg-color': '#2563eb',
