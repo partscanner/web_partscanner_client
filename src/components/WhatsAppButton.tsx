@@ -63,6 +63,7 @@ export const WhatsAppButton: React.FC = () => {
 
         return {
             position: 'fixed',
+            margin: 'auto',
             bottom: bottomOffset,
             [isRTL ? 'left' : 'right']: sideOffset,
             zIndex: 40,
@@ -77,6 +78,30 @@ export const WhatsAppButton: React.FC = () => {
     return (
         <>
             <style>{`
+
+        .styles-module_chatFooter__TGv0P form .styles-module_input__WFb9L {
+            margin: 0 3% !important;
+        }
+
+        /* Form del footer (mantiene grid y alinea) */
+        .floating-whatsapp-chatbox footer form {
+        display: grid !important;
+        grid-template-columns: 1fr auto !important;
+        align-items: center !important;
+        }
+
+        /* Botón enviar: centrar dentro de su celda */
+        .floating-whatsapp-chatbox footer form > button[type="submit"] {
+        justify-self: center !important; /* necesario en grid */
+        margin: 3% auto !important;       /* por si cambia a block/inline-block */
+        }
+
+
+        /* Center the send button */
+        .floating-whatsapp-chatbox form button[role="button"] {
+            margin: auto !important;
+        }
+
         /* Compact chatbox with improved spacing */
         .floating-whatsapp-chatbox {
           direction: ${isRTL ? 'rtl' : 'ltr'} !important;
@@ -142,7 +167,7 @@ export const WhatsAppButton: React.FC = () => {
                         '--header-bg-color': '#2563eb',
                         '--text-color': '#1f2937',
                         boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.08), 0 4px 6px -2px rgba(0, 0, 0, 0.05)',
-                        borderRadius: '2rem',
+                        borderRadius: '2rem'
                     } as CSSProperties}
                     aria-label={t('whatsapp.button.ariaLabel')}
                     onSubmit={() => trackChatOpened()}
