@@ -236,5 +236,14 @@
       "location": "Tel Aviv, Israel"
     },
     "copyright": "© 2025 Car Parts Search. All rights reserved."
+  },
+  "whatsapp": {
+    "button": {
+      "ariaLabel": "Open WhatsApp chat",
+      "accountName": "PartScanner Support",
+      "statusMessage": "Typically replies within minutes",
+      "placeholder": "Type a message...",
+      "prefill": "Hello, I'm here to help you find the spare part you need for your car, write to me for anything you need!"
+    }
   }
 }

@@ -11,6 +11,7 @@ import AppErrorBoundary from '../ui/AppErrorBoundary.tsx';
 import { BrandLockup } from '../components/brand';
 import { LanguageSwitcher } from '../components/LanguageSwitcher';
 import { I18nDiagnostics } from '../components/I18nDiagnostics';
+import { WhatsAppButton } from '../components/WhatsAppButton';
 // import { DebugPanel } from '../components/DebugPanel.tsx';
 
 // Responsive BrandLockup component that adjusts size based on screen width
@@ -197,6 +198,9 @@ export default function App() {
           {/* Footer */}
           <AppFooter />
         </div>
+
+        {/* WhatsApp Floating Button */}
+        <WhatsAppButton />
 
         {/* Dev-only Debug Panel */}
         {/* <DebugPanel /> */}

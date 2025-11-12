@@ -10,6 +10,10 @@ export const ENV = {
     nodeEnv: import.meta.env.MODE || 'development',
     locale: import.meta.env.VITE_LOCALE_DEFAULT || 'he',
     features: (import.meta.env.VITE_FEATURES || '').split(',').map((f: string) => f.trim()).filter(Boolean),
+    whatsapp: {
+        phoneNumber: import.meta.env.VITE_WHATSAPP_PHONE || '972503347678',
+        avatarUrl: import.meta.env.VITE_WHATSAPP_AVATAR || '/assets/brand/partworld/mark.png',
+    }
 }
 
 // Derived values for backward compatibility
@@ -30,4 +34,9 @@ console.debug('🔧 Environment configuration loaded', ENV)
 export const getEnv = () => env
 export const hasFeature = (feature: string): boolean => {
     return ENV.features.includes(feature)
+}
+
+// WhatsApp phone validation (E.164 format: 10-15 digits)
+export const validateWhatsAppPhone = (phone: string): boolean => {
+    return /^\d{10,15}$/.test(phone)
 }

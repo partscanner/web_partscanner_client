@@ -71,6 +71,13 @@ A production-ready React application for searching and comparing car parts acros
 | **VITE_LOCALE_DEFAULT** | `he` | Default UI language | `he`, `en` |
 | **VITE_FEATURES** | `""` | Feature flags (comma-separated) | `perf-monitoring,a11y-audit` |
 
+### WhatsApp Integration
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| **VITE_WHATSAPP_PHONE** | `972503347678` | WhatsApp phone number (E.164 format, no + sign) |
+| **VITE_WHATSAPP_AVATAR** | `/assets/brand/partworld/mark.png` | Avatar image URL for WhatsApp chat |
+
 ### Feature Flags
 
 | Flag | Default | Environment | Description |
@@ -220,6 +227,40 @@ function MyComponent() {
   return <h1>{t('vehicle.input.title')}</h1>;
 }
 ```
+
+### WhatsApp Message Customization
+
+The WhatsApp button's pre-filled message is managed via i18n keys. To customize:
+
+**English:** Edit `src/i18n/locales/en.json`
+```json
+{
+  "whatsapp": {
+    "button": {
+      "prefill": "Hello, I'm here to help you find the spare part you need for your car, write to me for anything you need!"
+    }
+  }
+}
+```
+
+**Hebrew:** Edit `src/i18n/locales/he.json`
+```json
+{
+  "whatsapp": {
+    "button": {
+      "prefill": "שלום, אני כאן כדי לעזור לך למצוא את החלק שאתה צריך לרכב שלך, כתוב לי לכל מה שאתה צריך!"
+    }
+  }
+}
+```
+
+The message automatically switches based on the user's selected language. The pre-filled message appears in the WhatsApp chat when users open it, making it easy to start a conversation.
+
+**Best Practices:**
+- Keep messages under 120 characters for optimal display
+- Use a friendly, helpful tone
+- Include a clear call-to-action
+- Test in both languages to ensure natural phrasing
 
 ## ♿ Accessibility Features
 
