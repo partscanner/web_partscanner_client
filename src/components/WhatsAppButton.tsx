@@ -79,8 +79,22 @@ export const WhatsAppButton: React.FC = () => {
         <>
             <style>{`
 
-        .styles-module_chatFooter__TGv0P form .styles-module_input__WFb9L {
-            margin: 0 3% !important;
+        /* Input del footer (mantiene grid y alinea) */
+        .floating-whatsapp-chatbox footer form .styles-module_input__WFb9L {
+        margin: 0 3% !important;
+        }
+
+        /* Form del footer (mantiene grid y alinea) */
+        .floating-whatsapp-chatbox footer form {
+        display: grid !important;
+        grid-template-columns: 1fr auto !important;
+        align-items: center !important;
+        }
+
+        /* Botón enviar: centrar dentro de su celda */
+        .floating-whatsapp-chatbox footer form > button[type="submit"] {
+        justify-self: center !important; /* necesario en grid */
+        margin: 0 auto !important;       /* por si cambia a block/inline-block */
         }
 
         /* Form del footer (mantiene grid y alinea) */
