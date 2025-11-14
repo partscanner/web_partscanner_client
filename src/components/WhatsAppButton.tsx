@@ -19,7 +19,7 @@ import { useTranslation } from 'react-i18next';
 import { ENV, validateWhatsAppPhone } from '../config/env';
 import { useWhatsAppAnalytics } from '../hooks/useWhatsAppAnalytics';
 import { useSearchContext } from '../features/search-flow/context/SearchProvider';
-import avatarImage from '../assets/brand/partworld/logo.jpeg';
+import avatarImage from '../assets/brand/partworld/logo.png';
 
 export const WhatsAppButton: React.FC = () => {
     const { t, i18n } = useTranslation();

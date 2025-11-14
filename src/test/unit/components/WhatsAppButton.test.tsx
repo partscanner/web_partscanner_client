@@ -29,8 +29,8 @@ vi.mock('react-floating-whatsapp', () => ({
 }));
 
 // Mock the avatar image import
-vi.mock('../../../assets/brand/partworld/mark.png', () => ({
-    default: '/assets/brand/partworld/mark.png'
+vi.mock('../../../assets/brand/partworld/logo.png', () => ({
+    default: '/assets/brand/partworld/logo.png'
 }));
 
 // Mock the SearchProvider context
@@ -270,7 +270,7 @@ describe('WhatsAppButton', () => {
             await waitFor(() => {
                 const button = screen.getByTestId('whatsapp-button');
                 const avatarPath = button.getAttribute('data-avatar');
-                expect(avatarPath).toContain('logo.jpeg');
+                expect(avatarPath).toContain('logo.png');
             });
         });
 

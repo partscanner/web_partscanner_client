@@ -12,7 +12,7 @@ export const ENV = {
     features: (import.meta.env.VITE_FEATURES || '').split(',').map((f: string) => f.trim()).filter(Boolean),
     whatsapp: {
         phoneNumber: import.meta.env.VITE_WHATSAPP_PHONE || '972503347678',
-        avatarUrl: import.meta.env.VITE_WHATSAPP_AVATAR || '/assets/brand/partworld/mark.png',
+        avatarUrl: import.meta.env.VITE_WHATSAPP_AVATAR || '/assets/brand/partworld/logo.png',
     }
 }
 

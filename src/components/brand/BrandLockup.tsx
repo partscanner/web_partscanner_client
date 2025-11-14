@@ -1,4 +1,4 @@
-import markImage from '../../assets/brand/partworld/mark.png';
+import markImage from '../../assets/brand/partworld/logo.png';
 import wordmarkImage from '../../assets/brand/partworld/wordmark-he.png';
 
 export interface BrandLockupProps {
