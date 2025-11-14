@@ -2,6 +2,7 @@
  * WhatsApp Floating Button Component
  * 
  * Provides a floating WhatsApp chat button that:
+ * - ONLY visible on Step 3 (RESULTS)
  * - Respects RTL/LTR layout (flips position)
  * - Uses i18n for all text
  * - Tracks analytics via GTM
@@ -9,6 +10,7 @@
  * - Responsive positioning (mobile vs desktop)
  * - Compact chat panel with proper spacing
  * - Client-side prefilled message
+ * - NO notification bubbles (removed)
  */
 
 import React, { useEffect, useState, useMemo, CSSProperties } from 'react';
@@ -16,11 +18,13 @@ import { FloatingWhatsApp } from 'react-floating-whatsapp';
 import { useTranslation } from 'react-i18next';
 import { ENV, validateWhatsAppPhone } from '../config/env';
 import { useWhatsAppAnalytics } from '../hooks/useWhatsAppAnalytics';
+import { useSearchContext } from '../features/search-flow/context/SearchProvider';
 import avatarImage from '../assets/brand/partworld/logo.jpeg';
 
 export const WhatsAppButton: React.FC = () => {
     const { t, i18n } = useTranslation();
     const { trackImpression, trackClick, trackChatOpened } = useWhatsAppAnalytics();
+    const { state } = useSearchContext();
     const [isVisible, setIsVisible] = useState(false);
 
     // Validate phone number on mount
@@ -72,6 +76,11 @@ export const WhatsAppButton: React.FC = () => {
 
     // Don't render if phone validation failed
     if (!isVisible) {
+        return null;
+    }
+
+    // Only show on Step 3 (RESULTS)
+    if (state.currentStep !== 'RESULTS') {
         return null;
     }
 
@@ -170,12 +179,11 @@ export const WhatsAppButton: React.FC = () => {
                     chatMessage={t('whatsapp.button.prefill')}
                     placeholder={t('whatsapp.button.placeholder')}
                     avatar={avatarImage}
-                    notificationDelay={30}
-                    chatboxHeight={320}
+                    chatboxHeight={380}
                     allowClickAway={true}
                     allowEsc={true}
-                    notification={true}
-                    notificationSound={true}
+                    notification={false}
+                    notificationSound={false}
                     darkMode={false}
                     style={{
                         '--button-bg-color': '#2563eb',
