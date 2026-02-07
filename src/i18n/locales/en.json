@@ -228,13 +228,13 @@
   },
   "footer": {
     "title": "Car Parts Search",
-    "description": "The leading platform for searching car parts in Israel. Find the part you're looking for at the best prices.",
+    "description": "Our service locates and orders spare parts from all over the world with one click that fit your vehicle from a database of tens of millions of parts, with real-time price comparisons.",
     "governmentConnection": "Connected to the government vehicle registry",
     "contact": {
       "title": "Contact Us",
       "phone": "(+972) 50-3347678",
       "email": "admin@partsworld.co.il",
-      "location": "Tel Aviv, Israel"
+      "location": "Galgali HaPelech 16, Herzlia"
     },
     "copyright": "© 2025 Car Parts Search. All rights reserved."
   },

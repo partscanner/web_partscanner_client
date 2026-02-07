@@ -11,7 +11,6 @@ import AppErrorBoundary from '../ui/AppErrorBoundary.tsx';
 import { BrandLockup } from '../components/brand';
 import { LanguageSwitcher } from '../components/LanguageSwitcher';
 import { I18nDiagnostics } from '../components/I18nDiagnostics';
-import { WhatsAppButton } from '../components/WhatsAppButton';
 // import { DebugPanel } from '../components/DebugPanel.tsx';
 
 // Responsive BrandLockup component that adjusts size based on screen width
@@ -110,7 +109,7 @@ function AppFooter() {
   const { t, i18n } = useTranslation();
 
   return (
-    <footer
+    <footer 
       className="bg-gray-800 text-white mt-16"
       dir={i18n.language === 'he' ? 'rtl' : 'ltr'}
     >
@@ -184,7 +183,7 @@ export default function App() {
     <AppErrorBoundary enableLogging={true}>
       {/* Dev-only i18n diagnostics */}
       {process.env.NODE_ENV === 'development' && <I18nDiagnostics />}
-
+      
       <SearchProvider>
         <div className="min-h-screen bg-gradient-to-br from-blue-50 to-orange-50">
           {/* Header */}
@@ -198,9 +197,6 @@ export default function App() {
           {/* Footer */}
           <AppFooter />
         </div>
-
-        {/* WhatsApp Floating Button */}
-        <WhatsAppButton />
 
         {/* Dev-only Debug Panel */}
         {/* <DebugPanel /> */}
